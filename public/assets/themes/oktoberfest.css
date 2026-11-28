@@ -1,0 +1,67 @@
+/* Oktoberfest theme. Loaded after app.css, so it only overrides what's different:
+   the palette variables, plus a few decorations (Bavarian diamonds, rising bubbles, house). */
+
+:root {
+  --navy: #0a6fb5;       /* Bavarian blue: header, buttons, selected picks, links */
+  --navy-soft: #064d82;  /* deep blue: the tab bar */
+  --ice: #fbf9f1;        /* page background, a warm cream */
+  --line: #e6e0cf;
+  --text: #1b2433;
+  --muted: #6b6b5e;
+  --red: #c62b34;
+  --green: #1c7c46;
+  --gold: #e8a317;       /* keyboard focus ring: amber */
+}
+
+/* A curling house in Bavarian blue, ringed with diamonds, with a golden middle. */
+body::before {
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA0MDAgNDAwJz48Y2lyY2xlIGN4PScyMDAnIGN5PScyMDAnIHI9JzE5MCcgZmlsbD0nIzBhNmZiNScvPjxwb2x5Z29uIHRyYW5zZm9ybT0ndHJhbnNsYXRlKDM2Ni4wIDIwMC4wKSByb3RhdGUoOTApJyBwb2ludHM9JzAsLTEwIDYuNSwwIDAsMTAgLTYuNSwwJyBmaWxsPScjZmZmZmZmJy8+PHBvbHlnb24gdHJhbnNmb3JtPSd0cmFuc2xhdGUoMzYwLjMgMjQzLjApIHJvdGF0ZSgxMDUpJyBwb2ludHM9JzAsLTEwIDYuNSwwIDAsMTAgLTYuNSwwJyBmaWxsPScjZmZmZmZmJy8+PHBvbHlnb24gdHJhbnNmb3JtPSd0cmFuc2xhdGUoMzQzLjggMjgzLjApIHJvdGF0ZSgxMjApJyBwb2ludHM9JzAsLTEwIDYuNSwwIDAsMTAgLTYuNSwwJyBmaWxsPScjZmZmZmZmJy8+PHBvbHlnb24gdHJhbnNmb3JtPSd0cmFuc2xhdGUoMzE3LjQgMzE3LjQpIHJvdGF0ZSgxMzUpJyBwb2ludHM9JzAsLTEwIDYuNSwwIDAsMTAgLTYuNSwwJyBmaWxsPScjZmZmZmZmJy8+PHBvbHlnb24gdHJhbnNmb3JtPSd0cmFuc2xhdGUoMjgzLjAgMzQzLjgpIHJvdGF0ZSgxNTApJyBwb2ludHM9JzAsLTEwIDYuNSwwIDAsMTAgLTYuNSwwJyBmaWxsPScjZmZmZmZmJy8+PHBvbHlnb24gdHJhbnNmb3JtPSd0cmFuc2xhdGUoMjQzLjAgMzYwLjMpIHJvdGF0ZSgxNjUpJyBwb2ludHM9JzAsLTEwIDYuNSwwIDAsMTAgLTYuNSwwJyBmaWxsPScjZmZmZmZmJy8+PHBvbHlnb24gdHJhbnNmb3JtPSd0cmFuc2xhdGUoMjAwLjAgMzY2LjApIHJvdGF0ZSgxODApJyBwb2ludHM9JzAsLTEwIDYuNSwwIDAsMTAgLTYuNSwwJyBmaWxsPScjZmZmZmZmJy8+PHBvbHlnb24gdHJhbnNmb3JtPSd0cmFuc2xhdGUoMTU3LjAgMzYwLjMpIHJvdGF0ZSgxOTUpJyBwb2ludHM9JzAsLTEwIDYuNSwwIDAsMTAgLTYuNSwwJyBmaWxsPScjZmZmZmZmJy8+PHBvbHlnb24gdHJhbnNmb3JtPSd0cmFuc2xhdGUoMTE3LjAgMzQzLjgpIHJvdGF0ZSgyMTApJyBwb2ludHM9JzAsLTEwIDYuNSwwIDAsMTAgLTYuNSwwJyBmaWxsPScjZmZmZmZmJy8+PHBvbHlnb24gdHJhbnNmb3JtPSd0cmFuc2xhdGUoODIuNiAzMTcuNCkgcm90YXRlKDIyNSknIHBvaW50cz0nMCwtMTAgNi41LDAgMCwxMCAtNi41LDAnIGZpbGw9JyNmZmZmZmYnLz48cG9seWdvbiB0cmFuc2Zvcm09J3RyYW5zbGF0ZSg1Ni4yIDI4My4wKSByb3RhdGUoMjQwKScgcG9pbnRzPScwLC0xMCA2LjUsMCAwLDEwIC02LjUsMCcgZmlsbD0nI2ZmZmZmZicvPjxwb2x5Z29uIHRyYW5zZm9ybT0ndHJhbnNsYXRlKDM5LjcgMjQzLjApIHJvdGF0ZSgyNTUpJyBwb2ludHM9JzAsLTEwIDYuNSwwIDAsMTAgLTYuNSwwJyBmaWxsPScjZmZmZmZmJy8+PHBvbHlnb24gdHJhbnNmb3JtPSd0cmFuc2xhdGUoMzQuMCAyMDAuMCkgcm90YXRlKDI3MCknIHBvaW50cz0nMCwtMTAgNi41LDAgMCwxMCAtNi41LDAnIGZpbGw9JyNmZmZmZmYnLz48cG9seWdvbiB0cmFuc2Zvcm09J3RyYW5zbGF0ZSgzOS43IDE1Ny4wKSByb3RhdGUoMjg1KScgcG9pbnRzPScwLC0xMCA2LjUsMCAwLDEwIC02LjUsMCcgZmlsbD0nI2ZmZmZmZicvPjxwb2x5Z29uIHRyYW5zZm9ybT0ndHJhbnNsYXRlKDU2LjIgMTE3LjApIHJvdGF0ZSgzMDApJyBwb2ludHM9JzAsLTEwIDYuNSwwIDAsMTAgLTYuNSwwJyBmaWxsPScjZmZmZmZmJy8+PHBvbHlnb24gdHJhbnNmb3JtPSd0cmFuc2xhdGUoODIuNiA4Mi42KSByb3RhdGUoMzE1KScgcG9pbnRzPScwLC0xMCA2LjUsMCAwLDEwIC02LjUsMCcgZmlsbD0nI2ZmZmZmZicvPjxwb2x5Z29uIHRyYW5zZm9ybT0ndHJhbnNsYXRlKDExNy4wIDU2LjIpIHJvdGF0ZSgzMzApJyBwb2ludHM9JzAsLTEwIDYuNSwwIDAsMTAgLTYuNSwwJyBmaWxsPScjZmZmZmZmJy8+PHBvbHlnb24gdHJhbnNmb3JtPSd0cmFuc2xhdGUoMTU3LjAgMzkuNykgcm90YXRlKDM0NSknIHBvaW50cz0nMCwtMTAgNi41LDAgMCwxMCAtNi41LDAnIGZpbGw9JyNmZmZmZmYnLz48cG9seWdvbiB0cmFuc2Zvcm09J3RyYW5zbGF0ZSgyMDAuMCAzNC4wKSByb3RhdGUoMzYwKScgcG9pbnRzPScwLC0xMCA2LjUsMCAwLDEwIC02LjUsMCcgZmlsbD0nI2ZmZmZmZicvPjxwb2x5Z29uIHRyYW5zZm9ybT0ndHJhbnNsYXRlKDI0My4wIDM5LjcpIHJvdGF0ZSgzNzUpJyBwb2ludHM9JzAsLTEwIDYuNSwwIDAsMTAgLTYuNSwwJyBmaWxsPScjZmZmZmZmJy8+PHBvbHlnb24gdHJhbnNmb3JtPSd0cmFuc2xhdGUoMjgzLjAgNTYuMikgcm90YXRlKDM5MCknIHBvaW50cz0nMCwtMTAgNi41LDAgMCwxMCAtNi41LDAnIGZpbGw9JyNmZmZmZmYnLz48cG9seWdvbiB0cmFuc2Zvcm09J3RyYW5zbGF0ZSgzMTcuNCA4Mi42KSByb3RhdGUoNDA1KScgcG9pbnRzPScwLC0xMCA2LjUsMCAwLDEwIC02LjUsMCcgZmlsbD0nI2ZmZmZmZicvPjxwb2x5Z29uIHRyYW5zZm9ybT0ndHJhbnNsYXRlKDM0My44IDExNy4wKSByb3RhdGUoNDIwKScgcG9pbnRzPScwLC0xMCA2LjUsMCAwLDEwIC02LjUsMCcgZmlsbD0nI2ZmZmZmZicvPjxwb2x5Z29uIHRyYW5zZm9ybT0ndHJhbnNsYXRlKDM2MC4zIDE1Ny4wKSByb3RhdGUoNDM1KScgcG9pbnRzPScwLC0xMCA2LjUsMCAwLDEwIC02LjUsMCcgZmlsbD0nI2ZmZmZmZicvPjxjaXJjbGUgY3g9JzIwMCcgY3k9JzIwMCcgcj0nMTQyJyBmaWxsPScjZmZmZGY3Jy8+PGNpcmNsZSBjeD0nMjAwJyBjeT0nMjAwJyByPSc5MicgZmlsbD0nI2U4YTMxNycvPjxjaXJjbGUgY3g9JzIwMCcgY3k9JzIwMCcgcj0nMzAnIGZpbGw9JyNmZmZmZmYnLz48cG9seWdvbiBwb2ludHM9JzIwMCwxODQgMjEyLDIwMCAyMDAsMjE2IDE4OCwyMDAnIGZpbGw9JyMwYTZmYjUnLz48L3N2Zz4=");
+}
+
+/* Header: the traditional blue-and-white diamond pattern along the bottom edge... */
+.topbar {
+  position: relative;
+  border-bottom: 10px solid transparent;
+}
+.topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -10px;
+  height: 10px;
+  background: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScyMCcgaGVpZ2h0PScxMCcgdmlld0JveD0nMCAwIDIwIDEwJz48cmVjdCB3aWR0aD0nMjAnIGhlaWdodD0nMTAnIGZpbGw9JyNmZmZmZmYnLz48cG9seWdvbiBwb2ludHM9JzEwLDAgMjAsNSAxMCwxMCAwLDUnIGZpbGw9JyMwMDk4ZDQnLz48L3N2Zz4=") repeat-x;
+  background-size: 20px 10px;
+  pointer-events: none;
+}
+
+/* ...and golden bubbles rising behind the title, like a fresh pour. */
+.topbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc3NicgaGVpZ2h0PSc2Micgdmlld0JveD0nMCAwIDc2IDYyJz48Y2lyY2xlIGN4PScyMCcgY3k9JzE4JyByPSc0LjInIGZpbGw9JyNmZmZmZmYnIGZpbGwtb3BhY2l0eT0nLjEwJyBzdHJva2U9JyNmZmU5YTgnIHN0cm9rZS13aWR0aD0nMS4xJy8+PGNpcmNsZSBjeD0nMTguNScgY3k9JzE2LjUnIHI9JzAuOScgZmlsbD0nI2ZmZmZmZicgZmlsbC1vcGFjaXR5PScuODUnLz48Y2lyY2xlIGN4PSc1NCcgY3k9JzQ0JyByPScyLjYnIGZpbGw9JyNmZmZmZmYnIGZpbGwtb3BhY2l0eT0nLjEwJyBzdHJva2U9JyNmZmU5YTgnIHN0cm9rZS13aWR0aD0nMS4xJy8+PGNpcmNsZSBjeD0nNTMuMScgY3k9JzQzLjEnIHI9JzAuNicgZmlsbD0nI2ZmZmZmZicgZmlsbC1vcGFjaXR5PScuODUnLz48L3N2Zz4="), url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxMDMnIGhlaWdodD0nODUnIHZpZXdCb3g9JzAgMCAxMDMgODUnPjxjaXJjbGUgY3g9JzcwJyBjeT0nMzAnIHI9JzMuNCcgZmlsbD0nI2ZmZmZmZicgZmlsbC1vcGFjaXR5PScuMTAnIHN0cm9rZT0nI2ZmZTlhOCcgc3Ryb2tlLXdpZHRoPScxLjEnLz48Y2lyY2xlIGN4PSc2OC44JyBjeT0nMjguOCcgcj0nMC43JyBmaWxsPScjZmZmZmZmJyBmaWxsLW9wYWNpdHk9Jy44NScvPjxjaXJjbGUgY3g9JzI0JyBjeT0nNjInIHI9JzUuMicgZmlsbD0nI2ZmZmZmZicgZmlsbC1vcGFjaXR5PScuMTAnIHN0cm9rZT0nI2ZmZTlhOCcgc3Ryb2tlLXdpZHRoPScxLjEnLz48Y2lyY2xlIGN4PScyMi4yJyBjeT0nNjAuMicgcj0nMS4xJyBmaWxsPScjZmZmZmZmJyBmaWxsLW9wYWNpdHk9Jy44NScvPjwvc3ZnPg=="), url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxMzknIGhlaWdodD0nMTExJyB2aWV3Qm94PScwIDAgMTM5IDExMSc+PGNpcmNsZSBjeD0nNDAnIGN5PSc3Nicgcj0nNC42JyBmaWxsPScjZmZmZmZmJyBmaWxsLW9wYWNpdHk9Jy4xMCcgc3Ryb2tlPScjZmZlOWE4JyBzdHJva2Utd2lkdGg9JzEuMScvPjxjaXJjbGUgY3g9JzM4LjQnIGN5PSc3NC40JyByPScxLjAnIGZpbGw9JyNmZmZmZmYnIGZpbGwtb3BhY2l0eT0nLjg1Jy8+PGNpcmNsZSBjeD0nMTA0JyBjeT0nMzAnIHI9JzIuOCcgZmlsbD0nI2ZmZmZmZicgZmlsbC1vcGFjaXR5PScuMTAnIHN0cm9rZT0nI2ZmZTlhOCcgc3Ryb2tlLXdpZHRoPScxLjEnLz48Y2lyY2xlIGN4PScxMDMuMCcgY3k9JzI5LjAnIHI9JzAuNicgZmlsbD0nI2ZmZmZmZicgZmlsbC1vcGFjaXR5PScuODUnLz48Y2lyY2xlIGN4PSc4NicgY3k9Jzk2JyByPSczLjgnIGZpbGw9JyNmZmZmZmYnIGZpbGwtb3BhY2l0eT0nLjEwJyBzdHJva2U9JyNmZmU5YTgnIHN0cm9rZS13aWR0aD0nMS4xJy8+PGNpcmNsZSBjeD0nODQuNycgY3k9Jzk0LjcnIHI9JzAuOCcgZmlsbD0nI2ZmZmZmZicgZmlsbC1vcGFjaXR5PScuODUnLz48L3N2Zz4=");
+  background-size: 76px 62px, 103px 85px, 139px 111px;
+  opacity: .85;
+  animation: ok-rise 13s linear infinite;
+}
+.topbar > * { position: relative; z-index: 1; }
+.brand, .topbar-user { text-shadow: 0 1px 3px rgba(0, 0, 0, .4); }
+@keyframes ok-rise {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to   { background-position: 0 -62px, 0 -85px, 0 -111px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topbar::before { animation: none; }
+}
+
+.brand::after { content: "\1F37A"; font-size: 16px; }
+.foot::after { content: " \00B7  Prost! Happy Oktoberfest!"; }
+
+/* Text on the blue bars was tinted for the lighter classic blue. */
+.topbar-user { color: #dff0fb; }
+.tabs a { color: #e6f3fc; }
+th { background: #f3efe0; }
+/* The green info banners would look out of place on cream and blue. */
+.flash-ok, .banner-open { background: #e3f1fb; color: #064d82; border-color: #b9dcf3; }

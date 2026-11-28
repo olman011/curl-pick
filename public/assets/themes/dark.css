@@ -1,0 +1,67 @@
+/* Dark theme. Loaded after app.css. The base stylesheet hardcodes white for cards, tables,
+   buttons and form fields, so unlike the holiday themes this one has to restyle those surfaces
+   as well as swapping the palette variables. */
+
+:root {
+  color-scheme: dark;     /* dark scrollbars, form controls and pickers */
+  --navy: #2a56b8;        /* buttons, selected picks, the active week pill */
+  --navy-soft: #0b1220;   /* the tab bar */
+  --ice: #0f131c;         /* page background */
+  --line: #2a3347;
+  --text: #e6e9f0;
+  --muted: #98a3b8;
+  --red: #c62b34;         /* danger buttons and the header stripe; light red is used for text below */
+  --green: #1c7c46;
+  --gold: #ffb020;        /* keyboard focus ring: amber stands out on dark */
+}
+
+/* Same curling house, in deep colors. */
+body::before {
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA0MDAgNDAwJz48Y2lyY2xlIGN4PScyMDAnIGN5PScyMDAnIHI9JzE5MCcgZmlsbD0nIzIzM2Y3YScvPjxjaXJjbGUgY3g9JzIwMCcgY3k9JzIwMCcgcj0nMTQyJyBmaWxsPScjMWMyNDM4Jy8+PGNpcmNsZSBjeD0nMjAwJyBjeT0nMjAwJyByPSc5MicgZmlsbD0nIzZiMjQzMCcvPjxjaXJjbGUgY3g9JzIwMCcgY3k9JzIwMCcgcj0nMzAnIGZpbGw9JyMxYzI0MzgnLz48L3N2Zz4=");
+}
+
+a { color: #7fb0ff; }
+
+/* Locked picks are dimmed in the base theme; 75% is too faint for light text on dark. */
+.pick input:disabled + span { opacity: .9; }
+/* Pick counts reuse the button blue, which is too dark on a dark surface. */
+.pick-num { color: #9bc0ff; }
+.pick input:checked + span .team-record { color: rgba(255, 255, 255, .9); }
+
+.topbar { background: #14213d; }
+.brand::after { content: "\1F319"; font-size: 16px; }
+
+/* Surfaces that are white in the base theme. */
+.card, .game, table, .list-links a, .week-nav a, .pick > span { background: #171d2b; }
+input[type=text], input[type=email], input[type=password], input[type=number], input[type=date],
+input[type=time], input[type=datetime-local], select, textarea { background: #0f141f; color: var(--text); }
+.btn-secondary { background: transparent; color: #7fb0ff; border-color: #4f7fe0; }
+.list-links a { color: var(--text); }
+th { background: #1d2536; }
+tr.me td { background: #1f2b47; }
+.tag-open { background: #222a3b; color: var(--muted); }
+
+/* Light tinted status colors, re-done as dark tints with light text. */
+.flash-ok, .banner-open, .tag-hit, .result-outcome.badge-win { background: #12301f; color: #7ee2a8; }
+.flash-ok, .banner-open { border-color: #1f5a38; }
+.flash-error, .tag-miss, .result-outcome.badge-loss { background: #3a1618; color: #ff9a9a; }
+.flash-error { border-color: #6b2a2d; }
+.banner-locked { background: #33290f; color: #f0c968; border-color: #5c4a17; }
+.tag-underdog { background: #33290f; color: #f0c968; border-color: #b8860b; }
+
+/* "Beat the odds" stripes: same idea, dark gold. */
+.result-team.underdog {
+  background: repeating-linear-gradient(135deg, #2b2410, #2b2410 8px, #352c12 8px, #352c12 16px);
+}
+.pick.underdog-win > span {
+  background: repeating-linear-gradient(135deg, #2b2410, #2b2410 8px, #352c12 8px, #352c12 16px);
+  box-shadow: inset 0 0 0 2px #b8860b;
+}
+
+.sticky-save { background: linear-gradient(to top, var(--ice) 70%, rgba(15, 19, 28, 0)); }
+
+/* Two inline styles in the PHP pages assume a light page, so these need !important. */
+pre { background: #0b1018 !important; color: var(--text); }
+span[style*="b3271e"] { color: #ff8a8a !important; }
+/* The theme chooser's color dots get a dark outline inline, which vanishes on a dark card. */
+label.card span[style*="border-radius:50%"] { border-color: rgba(255, 255, 255, .4) !important; }

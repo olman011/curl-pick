@@ -1,0 +1,65 @@
+/* Mardi Gras theme. Loaded after app.css, so it only overrides what's different:
+   the palette variables, plus a few decorations (string of beads, tossed beads, house). */
+
+:root {
+  --navy: #5b2a86;       /* royal purple: header, buttons, selected picks, links */
+  --navy-soft: #3e1a5e;  /* deep purple: the tab bar */
+  --ice: #f8f4fc;        /* page background, a hint of lavender */
+  --line: #e0d4ee;
+  --text: #231530;
+  --muted: #6b5a80;
+  --red: #c62b34;
+  --green: #1c7c46;
+  --gold: #d4a017;       /* keyboard focus ring */
+}
+
+/* A curling house in carnival colors, ringed with beads. */
+body::before {
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA0MDAgNDAwJz48Y2lyY2xlIGN4PScyMDAnIGN5PScyMDAnIHI9JzE5MCcgZmlsbD0nIzViMmE4NicvPjxjaXJjbGUgY3g9JzM2Ni4wJyBjeT0nMjAwLjAnIHI9JzgnIGZpbGw9JyMzZWM4NzgnLz48Y2lyY2xlIGN4PSczNTYuMCcgY3k9JzI1Ni44JyByPSc4JyBmaWxsPScjZmZkMjRkJy8+PGNpcmNsZSBjeD0nMzI3LjInIGN5PSczMDYuNycgcj0nOCcgZmlsbD0nIzNlYzg3OCcvPjxjaXJjbGUgY3g9JzI4My4wJyBjeT0nMzQzLjgnIHI9JzgnIGZpbGw9JyNmZmQyNGQnLz48Y2lyY2xlIGN4PScyMjguOCcgY3k9JzM2My41JyByPSc4JyBmaWxsPScjM2VjODc4Jy8+PGNpcmNsZSBjeD0nMTcxLjInIGN5PSczNjMuNScgcj0nOCcgZmlsbD0nI2ZmZDI0ZCcvPjxjaXJjbGUgY3g9JzExNy4wJyBjeT0nMzQzLjgnIHI9JzgnIGZpbGw9JyMzZWM4NzgnLz48Y2lyY2xlIGN4PSc3Mi44JyBjeT0nMzA2LjcnIHI9JzgnIGZpbGw9JyNmZmQyNGQnLz48Y2lyY2xlIGN4PSc0NC4wJyBjeT0nMjU2LjgnIHI9JzgnIGZpbGw9JyMzZWM4NzgnLz48Y2lyY2xlIGN4PSczNC4wJyBjeT0nMjAwLjAnIHI9JzgnIGZpbGw9JyNmZmQyNGQnLz48Y2lyY2xlIGN4PSc0NC4wJyBjeT0nMTQzLjInIHI9JzgnIGZpbGw9JyMzZWM4NzgnLz48Y2lyY2xlIGN4PSc3Mi44JyBjeT0nOTMuMycgcj0nOCcgZmlsbD0nI2ZmZDI0ZCcvPjxjaXJjbGUgY3g9JzExNy4wJyBjeT0nNTYuMicgcj0nOCcgZmlsbD0nIzNlYzg3OCcvPjxjaXJjbGUgY3g9JzE3MS4yJyBjeT0nMzYuNScgcj0nOCcgZmlsbD0nI2ZmZDI0ZCcvPjxjaXJjbGUgY3g9JzIyOC44JyBjeT0nMzYuNScgcj0nOCcgZmlsbD0nIzNlYzg3OCcvPjxjaXJjbGUgY3g9JzI4My4wJyBjeT0nNTYuMicgcj0nOCcgZmlsbD0nI2ZmZDI0ZCcvPjxjaXJjbGUgY3g9JzMyNy4yJyBjeT0nOTMuMycgcj0nOCcgZmlsbD0nIzNlYzg3OCcvPjxjaXJjbGUgY3g9JzM1Ni4wJyBjeT0nMTQzLjInIHI9JzgnIGZpbGw9JyNmZmQyNGQnLz48Y2lyY2xlIGN4PScyMDAnIGN5PScyMDAnIHI9JzE0MicgZmlsbD0nI2Y2ZWZmYycvPjxjaXJjbGUgY3g9JzIwMCcgY3k9JzIwMCcgcj0nOTInIGZpbGw9JyMyZTllNWInLz48Y2lyY2xlIGN4PScyMDAnIGN5PScyMDAnIHI9JzMwJyBmaWxsPScjZjJjMTRlJy8+PGNpcmNsZSBjeD0nMjAwJyBjeT0nMjAwJyByPSc5JyBmaWxsPScjNWIyYTg2Jy8+PC9zdmc+");
+}
+
+/* Header: a string of purple, green and gold beads along the bottom edge... */
+.topbar {
+  position: relative;
+  border-bottom: 9px solid transparent;
+}
+.topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -9px;
+  height: 9px;
+  background: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSczNicgaGVpZ2h0PSc5JyB2aWV3Qm94PScwIDAgMzYgOSc+PGxpbmUgeDE9JzAnIHkxPSc0LjUnIHgyPSczNicgeTI9JzQuNScgc3Ryb2tlPScjZTBhNTI2JyBzdHJva2Utd2lkdGg9JzEnLz48Y2lyY2xlIGN4PSc2JyBjeT0nNC41JyByPSczLjknIGZpbGw9JyNiNTdiZTYnLz48Y2lyY2xlIGN4PSc0LjgnIGN5PSczLjInIHI9JzEuMicgZmlsbD0nI2ZmZmZmZicgZmlsbC1vcGFjaXR5PScuNzUnLz48Y2lyY2xlIGN4PScxOCcgY3k9JzQuNScgcj0nMy45JyBmaWxsPScjM2VjODc4Jy8+PGNpcmNsZSBjeD0nMTYuOCcgY3k9JzMuMicgcj0nMS4yJyBmaWxsPScjZmZmZmZmJyBmaWxsLW9wYWNpdHk9Jy43NScvPjxjaXJjbGUgY3g9JzMwJyBjeT0nNC41JyByPSczLjknIGZpbGw9JyNmZmQyNGQnLz48Y2lyY2xlIGN4PScyOC44JyBjeT0nMy4yJyByPScxLjInIGZpbGw9JyNmZmZmZmYnIGZpbGwtb3BhY2l0eT0nLjc1Jy8+PC9zdmc+") repeat-x;
+  background-size: 36px 9px;
+  pointer-events: none;
+}
+
+/* ...and tossed beads drifting down behind the title. */
+.topbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc3NCcgaGVpZ2h0PSc1OCcgdmlld0JveD0nMCAwIDc0IDU4Jz48Y2lyY2xlIGN4PScyMCcgY3k9JzE4JyByPSczLjUxJyBmaWxsPScjZmZkMjRkJy8+PGNpcmNsZSBjeD0nMTguOScgY3k9JzE2LjgnIHI9JzEuMScgZmlsbD0nI2ZmZmZmZicgZmlsbC1vcGFjaXR5PScuNzUnLz48Y2lyY2xlIGN4PSc1NScgY3k9JzQ0JyByPScyLjgxJyBmaWxsPScjM2VjODc4Jy8+PGNpcmNsZSBjeD0nNTQuMScgY3k9JzQzLjAnIHI9JzAuOScgZmlsbD0nI2ZmZmZmZicgZmlsbC1vcGFjaXR5PScuNzUnLz48L3N2Zz4="), url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxMDEnIGhlaWdodD0nNzknIHZpZXdCb3g9JzAgMCAxMDEgNzknPjxjaXJjbGUgY3g9JzY2JyBjeT0nMjYnIHI9JzMuMjgnIGZpbGw9JyNiNTdiZTYnLz48Y2lyY2xlIGN4PSc2NS4wJyBjeT0nMjQuOScgcj0nMS4wJyBmaWxsPScjZmZmZmZmJyBmaWxsLW9wYWNpdHk9Jy43NScvPjxjaXJjbGUgY3g9JzI0JyBjeT0nNjAnIHI9JzMuNzQnIGZpbGw9JyNmZmQyNGQnLz48Y2lyY2xlIGN4PScyMi44JyBjeT0nNTguNycgcj0nMS4yJyBmaWxsPScjZmZmZmZmJyBmaWxsLW9wYWNpdHk9Jy43NScvPjxjaXJjbGUgY3g9Jzg2JyBjeT0nNjYnIHI9JzIuMTgnIGZpbGw9JyMzZWM4NzgnLz48Y2lyY2xlIGN4PSc4NS4zJyBjeT0nNjUuMycgcj0nMC43JyBmaWxsPScjZmZmZmZmJyBmaWxsLW9wYWNpdHk9Jy43NScvPjwvc3ZnPg=="), url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxMzcnIGhlaWdodD0nMTAzJyB2aWV3Qm94PScwIDAgMTM3IDEwMyc+PGNpcmNsZSBjeD0nNDAnIGN5PSc3MCcgcj0nMy43NCcgZmlsbD0nIzNlYzg3OCcvPjxjaXJjbGUgY3g9JzM4LjgnIGN5PSc2OC43JyByPScxLjInIGZpbGw9JyNmZmZmZmYnIGZpbGwtb3BhY2l0eT0nLjc1Jy8+PGNpcmNsZSBjeD0nMTA0JyBjeT0nMzAnIHI9JzMuMjgnIGZpbGw9JyNmZmQyNGQnLz48Y2lyY2xlIGN4PScxMDMuMCcgY3k9JzI4LjknIHI9JzEuMCcgZmlsbD0nI2ZmZmZmZicgZmlsbC1vcGFjaXR5PScuNzUnLz48Y2lyY2xlIGN4PSc4NCcgY3k9JzkyJyByPScyLjk2JyBmaWxsPScjYjU3YmU2Jy8+PGNpcmNsZSBjeD0nODMuMScgY3k9JzkxLjAnIHI9JzAuOScgZmlsbD0nI2ZmZmZmZicgZmlsbC1vcGFjaXR5PScuNzUnLz48L3N2Zz4=");
+  background-size: 74px 58px, 101px 79px, 137px 103px;
+  animation: mg-toss 15s linear infinite;
+}
+.topbar > * { position: relative; z-index: 1; }
+@keyframes mg-toss {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to   { background-position: -74px 58px, -101px 79px, -137px 103px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topbar::before { animation: none; }
+}
+
+.brand::after { content: "\1F3AD"; font-size: 16px; }
+.foot::after { content: " \00B7  Laissez les bons temps rouler!"; }
+
+/* Text on the purple bars was tinted blue in the base theme. */
+.topbar-user { color: #efe3fa; }
+.tabs a { color: #f3eafb; }
+th { background: #f1e8fa; }
+/* The green info banners would look out of place on lavender and purple. */
+.flash-ok, .banner-open { background: #f1e8fa; color: #5b2a86; border-color: #d9c5ee; }
