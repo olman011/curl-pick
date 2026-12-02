@@ -1,0 +1,8 @@
+# sudo cp ops/logrotate-hogline /etc/logrotate.d/hogline
+/var/backups/hogline/*.log {
+    weekly
+    rotate 8
+    compress
+    missingok
+    notifempty
+}

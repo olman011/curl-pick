@@ -1,0 +1,7 @@
+[Unit]
+Description=Hog Line nightly database backup
+[Service]
+Type=oneshot
+User=ole
+ExecStart=/var/www/html/thehogline/curl-pick/ops/backup.sh
+ExecStartPost=/var/www/html/thehogline/curl-pick/ops/check-backup.sh
