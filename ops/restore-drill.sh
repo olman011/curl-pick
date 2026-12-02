@@ -11,10 +11,16 @@ log "newest backup: $FILE"
 
 load_db_cfg; CNF="$(mk_mycnf "$DB_USER" "$DB_PASS" "$DB_HOST" "$DB_PORT")"; trap 'rm -f "$CNF"' EXIT
 fail=0
-for t in $(mysql --defaults-extra-file="$CNF" -N "$DB_NAME" -e 'SHOW TABLES'); do
-  live=$(mysql --defaults-extra-file="$CNF" -N "$DB_NAME" -e "SELECT COUNT(*) FROM \`$t\`")
-  rest=$(mysql --defaults-extra-file="$CNF" -N "$SCRATCH" -e "SELECT COUNT(*) FROM \`$t\`" 2>/dev/null || echo MISSING)
-  # Live may be slightly ahead of last night's dump; restored must never be AHEAD or missing.
+q(){ mysql --defaults-extra-file="$CNF" -N "$@"; }
+TABLES="$(q "$DB_NAME" -e 'SHOW TABLES' 2>&1)" || { echo "FAIL: cannot list tables in live database '$DB_NAME': $TABLES"; exit 1; }
+[ -n "$TABLES" ] || { echo "FAIL: live database '$DB_NAME' shows no tables for user '$DB_USER'"; exit 1; }
+RTABLES="$(q "$SCRATCH" -e 'SHOW TABLES' 2>&1)" || { echo "FAIL: cannot list tables in '$SCRATCH': $RTABLES"; exit 1; }
+[ -n "$RTABLES" ] || { echo "FAIL: restore produced no tables in '$SCRATCH'"; exit 1; }
+echo "comparing live '$DB_NAME' with restored '$SCRATCH' ($(echo "$TABLES" | wc -l) tables)"
+for t in $TABLES; do
+  live=$(q "$DB_NAME" -e "SELECT COUNT(*) FROM \`$t\`")
+  rest=$(q "$SCRATCH" -e "SELECT COUNT(*) FROM \`$t\`" 2>/dev/null || echo MISSING)
+  # Live may be slightly ahead of the dump; restored must never be AHEAD or missing.
   if [ "$rest" = MISSING ] || [ "$rest" -gt "$live" ]; then st=FAIL; fail=1; elif [ "$rest" = "$live" ]; then st=same; else st="behind by $((live-rest)) (ok: activity since the dump)"; fi
   printf '  %-16s live=%-7s restored=%-7s %s\n' "$t" "$live" "$rest" "$st"
 done
