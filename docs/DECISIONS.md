@@ -20,5 +20,9 @@ Source for entries 1-12: the Multi-Club Platform Scoping Document, section 2, ap
 | 13 | Phase 0 changes no app code; backups and tests live in `ops/` and `tests/` | Nothing in Phase 0 can break the live site. | Approved |
 | 14 | Backups are dumped nightly at 03:15, kept 14 days (plus 8 weekly Sunday dumps) and copied off the machine; offsite copies are GPG-encrypted | Database dumps contain every member's email and password hash. | Proposed, confirm in setup |
 
+| 15 | Phase 1 stores every instant in UTC; the app runs in two modes behind a `time_utc` setting until the data is migrated | The new code can be deployed first with no visible change; one script converts the data and flips the switch in a single transaction, and can roll back. | Approved |
+| 16 | Daylight-saving rules for typed local times: a nonexistent time moves to the same wall time after the jump; a repeated time means the first occurrence; the admin is told in both cases | Deterministic and tested every year of the calendar (`tests/tz_test.php`). | Approved |
+| 17 | Settings are saved per scope (platform, club, league) and looked up league, then club, then platform | Phase 1 adds the columns and lookup chain with only the platform scope in use; Phase 2 fills in the rest. | Approved |
+
 ## How to add an entry
 Date, what was decided, why, and what it changes. Two or three lines is plenty.

@@ -23,11 +23,20 @@ if (is_post()) {
         } elseif (db_one('SELECT id FROM weeks WHERE season_id = ? AND week_number = ?', [$season['id'], $number])) {
             flash('Week ' . $number . ' already exists this season.', 'error');
         } else {
+            try {
+                $lockAt = lock_at_from_local($date, $lockTime, $issue);
+            } catch (InvalidArgumentException $e) {
+                flash($e->getMessage(), 'error');
+                redirect('/admin/schedule.php');
+            }
             db_run(
                 'INSERT INTO weeks (season_id, week_number, game_date, lock_at) VALUES (?, ?, ?, ?)',
-                [$season['id'], $number, $date, $date . ' ' . $lockTime . ':00']
+                [$season['id'], $number, $date, $lockAt]
             );
             flash('Week ' . $number . ' created. Add the matchups next.');
+            if ($issue) {
+                flash(lock_issue_message($issue), 'error');
+            }
             redirect('/admin/week.php?id=' . (int)db()->lastInsertId());
         }
     } elseif ($action === 'delete') {
@@ -60,6 +69,7 @@ layout_header('Schedule');
     </label>
     <label class="field">Picks lock at
       <input type="time" name="lock_time" value="<?= h((string)config('app.default_lock_time')) ?>" required>
+      <span class="muted"><?= h(tz_abbrev(new DateTimeImmutable('now', league_timezone()))) ?></span>
     </label>
   </div>
   <button type="submit">Create week</button>

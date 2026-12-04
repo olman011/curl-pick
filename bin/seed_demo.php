@@ -30,7 +30,7 @@ $teamIds = array_map(static fn($t) => (int)$t['id'], $teams);
 $lockTime = (string)config('app.default_lock_time');
 for ($week = 1; $week <= 3; $week++) {
     $date = (new DateTimeImmutable('tuesday this week'))->modify('+' . ($week - 3) . ' week')->format('Y-m-d');
-    db_run('INSERT INTO weeks (season_id, week_number, game_date, lock_at) VALUES (?, ?, ?, ?)', [$seasonId, $week, $date, "$date $lockTime:00"]);
+    db_run('INSERT INTO weeks (season_id, week_number, game_date, lock_at) VALUES (?, ?, ?, ?)', [$seasonId, $week, $date, lock_at_from_local($date, $lockTime)]);
     $weekId = (int)db()->lastInsertId();
 
     $rotated = $teamIds;

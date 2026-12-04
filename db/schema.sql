@@ -107,8 +107,15 @@ CREATE TABLE picks (
   CONSTRAINT fk_picks_team FOREIGN KEY (picked_team_id) REFERENCES teams(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Small key/value store for site-wide options (currently just the chosen theme).
+-- Settings, scoped: 'platform' (id 0) today; 'club' and 'league' arrive in Phase 2. A lookup walks
+-- league -> club -> platform (see src/settings.php). Existing databases: run db/MIGRATION_phase1_settings.sql.
 CREATE TABLE settings (
-  name VARCHAR(64) NOT NULL PRIMARY KEY,
-  value VARCHAR(255) NOT NULL
+  scope_type VARCHAR(10) NOT NULL DEFAULT 'platform',
+  scope_id INT UNSIGNED NOT NULL DEFAULT 0,
+  name VARCHAR(64) NOT NULL,
+  value VARCHAR(255) NOT NULL,
+  PRIMARY KEY (scope_type, scope_id, name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Fresh installs store times in UTC from day one (existing sites switch with bin/migrate_phase1_utc.php).
+INSERT INTO settings (scope_type, scope_id, name, value) VALUES ('platform', 0, 'time_utc', '1');

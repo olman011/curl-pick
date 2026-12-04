@@ -153,7 +153,7 @@ if (is_post()) {
             if (!$week) {
                 db_run(
                     'INSERT INTO weeks (season_id, week_number, game_date, lock_at) VALUES (?, ?, ?, ?)',
-                    [$season['id'], $row['week_number'], $row['game_date'], $row['game_date'] . ' ' . $row['lock_time'] . ':00']
+                    [$season['id'], $row['week_number'], $row['game_date'], lock_at_from_local($row['game_date'], $row['lock_time'])]
                 );
                 $weekId = (int)db()->lastInsertId();
                 $weeksCreated++;
@@ -209,7 +209,7 @@ layout_header('Import season');
     <li><strong>game_date</strong> &mdash; required, YYYY-MM-DD</li>
     <li><strong>home_team</strong> &mdash; required, matched by exact name (created if new)</li>
     <li><strong>away_team</strong> &mdash; required, matched by exact name (created if new)</li>
-    <li><strong>lock_time</strong> &mdash; optional, HH:MM (24-hour), defaults to <?= h((string)config('app.default_lock_time')) ?></li>
+    <li><strong>lock_time</strong> &mdash; optional, HH:MM (24-hour) in the league's time zone (<?= h(tz_abbrev(new DateTimeImmutable('now', league_timezone()))) ?>), defaults to <?= h((string)config('app.default_lock_time')) ?></li>
     <li><strong>location</strong> &mdash; optional, e.g. sheet name</li>
   </ul>
   <p>Example:</p>

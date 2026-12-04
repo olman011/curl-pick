@@ -25,15 +25,19 @@ $MYSQL_ADMIN -e "DROP DATABASE IF EXISTS $DB; CREATE DATABASE $DB CHARACTER SET 
   CREATE USER '$DBUSER'@'127.0.0.1' IDENTIFIED BY '$PASS'; CREATE USER '$DBUSER'@'localhost' IDENTIFIED BY '$PASS';
   GRANT ALL ON $DB.* TO '$DBUSER'@'127.0.0.1'; GRANT ALL ON $DB.* TO '$DBUSER'@'localhost';"
 $MYSQL_ADMIN "$DB" < "$WORK/app/db/schema.sql"
-( cd "$WORK/app" && php bin/seed_demo.php >/dev/null && php bin/create_admin.php "Test Admin" admin@example.com testpass123 >/dev/null )
+$MYSQL_ADMIN "$DB" -e "DELETE FROM settings WHERE name='time_utc';"   # start as today's live site does: old local-time storage
+( cd "$WORK/app" && php bin/seed_demo.php >/dev/null && php bin/create_admin.php "Test Admin" admin@example.com testpass123 >/dev/null \
+  && mkdir -p tests && cp "$HERE/seed_legacy_times.php" tests/ && php tests/seed_legacy_times.php )
 # week 1 locked (in the past), week 2 open (future); both published
 $MYSQL_ADMIN "$DB" -e "UPDATE weeks SET is_published=1, lock_at=DATE_SUB(NOW(), INTERVAL 2 DAY) WHERE week_number=1;
                        UPDATE weeks SET is_published=1, lock_at=DATE_ADD(NOW(), INTERVAL 2 DAY) WHERE week_number=2;"
 ( cd "$WORK/app/public" && export PHP_CLI_SERVER_WORKERS=8 && exec php -S 127.0.0.1:$PORT >"$WORK/server.log" 2>&1 ) & PHP_PID=$!
 for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$PORT/login.php" && break; sleep 0.3; done
 
-echo "== running tests"
-RC=0; TEST_BASE="http://127.0.0.1:$PORT" TEST_MYSQL="$MYSQL_ADMIN" TEST_DB="$DB" python3 -I "$HERE/run_tests.py" || RC=1
+echo "== unit tests: daylight saving and time zones"
+RC=0; php "$HERE/tz_test.php" | tail -3 || RC=1
+echo "== running tests (legacy -> migrate -> utc -> rollback)"
+TEST_APP="$WORK/app" TEST_BASE="http://127.0.0.1:$PORT" TEST_MYSQL="$MYSQL_ADMIN" TEST_DB="$DB" python3 -I "$HERE/run_suite.py" || RC=1
 if [ -n "${LOAD_USERS:-}" ]; then
   echo "== load test ($LOAD_USERS members)"; mkdir -p "$WORK/app/tests"; cp "$HERE/seed_loadtest.php" "$WORK/app/tests/"; ( cd "$WORK/app" && php tests/seed_loadtest.php "$LOAD_USERS" )
   python3 -I "$HERE/load.py" --base "http://127.0.0.1:$PORT" --users "$LOAD_USERS" --concurrency "${LOAD_CONCURRENCY:-40}" || RC=1

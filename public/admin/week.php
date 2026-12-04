@@ -27,12 +27,21 @@ if (is_post()) {
 
     if ($action === 'week') {
         $date = trim((string)($_POST['game_date'] ?? $week['game_date']));
-        $lockTime = trim((string)($_POST['lock_time'] ?? '20:45'));
+        $lockTime = trim((string)($_POST['lock_time'] ?? (string)config('app.default_lock_time')));
+        try {
+            $lockAt = lock_at_from_local($date, $lockTime, $issue);
+        } catch (InvalidArgumentException $e) {
+            flash($e->getMessage(), 'error');
+            redirect('/admin/week.php?id=' . (int)$week['id']);
+        }
         db_run(
             'UPDATE weeks SET game_date = ?, lock_at = ?, is_published = ?, notes = ? WHERE id = ?',
-            [$date, $date . ' ' . $lockTime . ':00', isset($_POST['is_published']) ? 1 : 0, trim((string)($_POST['notes'] ?? '')) ?: null, $week['id']]
+            [$date, $lockAt, isset($_POST['is_published']) ? 1 : 0, trim((string)($_POST['notes'] ?? '')) ?: null, $week['id']]
         );
         flash('Week settings saved.');
+        if ($issue) {
+            flash(lock_issue_message($issue), 'error');
+        }
         redirect('/admin/week.php?id=' . (int)$week['id']);
     }
 
@@ -137,7 +146,8 @@ layout_header('Week ' . (int)$week['week_number']);
       <input type="date" name="game_date" value="<?= h($week['game_date']) ?>" required>
     </label>
     <label class="field">Picks lock at
-      <input type="time" name="lock_time" value="<?= h(substr((string)$week['lock_at'], 11, 5)) ?>" required>
+      <input type="time" name="lock_time" value="<?= h(lock_time_for_input((string)$week['lock_at'])) ?>" required>
+      <span class="muted"><?= h(tz_abbrev(db_to_local((string)$week['lock_at']))) ?></span>
     </label>
   </div>
   <label class="field">Notes (shown nowhere yet, for your reference)

@@ -82,20 +82,26 @@ function get_int(string $key): ?int
     return is_numeric($value) ? (int)$value : null;
 }
 
-function fmt_datetime(?string $mysqlDatetime): string
+/** A stored datetime shown in the league's zone, with the zone named: "Wed Dec 2, 8:45 PM CT". */
+function fmt_datetime(?string $stored): string
 {
-    if (!$mysqlDatetime) {
+    if (!$stored) {
         return '';
     }
-    return (new DateTimeImmutable($mysqlDatetime))->format('D M j, g:i A');
+    $local = db_to_local($stored);
+    return $local->format(time_is_24h() ? 'D M j, H:i' : 'D M j, g:i A') . ' ' . tz_abbrev($local);
 }
 
-function fmt_date(?string $mysqlDate): string
+/** A calendar date ("Wed Dec 2, 2026"). A full datetime is first converted to the league's local date. */
+function fmt_date(?string $stored): string
 {
-    if (!$mysqlDate) {
+    if (!$stored) {
         return '';
     }
-    return (new DateTimeImmutable($mysqlDate))->format('D M j, Y');
+    if (strlen($stored) > 10) {
+        return db_to_local($stored)->format('D M j, Y');
+    }
+    return (new DateTimeImmutable($stored))->format('D M j, Y');
 }
 
 function base_url(string $path = ''): string

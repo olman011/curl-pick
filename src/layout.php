@@ -58,7 +58,7 @@ function layout_footer(): void
 {
     ?>
 </main>
-<footer class="foot">Picks lock at <?= h((string)config('app.default_lock_time')) ?> game day &middot; times shown in <?= h((string)config('app.timezone')) ?></footer>
+<footer class="foot">Picks lock at <?= h(fmt_clock((string)config('app.default_lock_time'))) ?> game day &middot; times shown in <?= h(league_timezone_label()) ?></footer>
 </body>
 </html>
 <?php

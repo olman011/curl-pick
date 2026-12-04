@@ -15,6 +15,8 @@ $config = require $configFile;
 date_default_timezone_set($config['app']['timezone']);
 
 require APP_ROOT . '/src/db.php';
+require APP_ROOT . '/src/settings.php';
+require APP_ROOT . '/src/time.php';
 require APP_ROOT . '/src/helpers.php';
 require APP_ROOT . '/src/auth.php';
 require APP_ROOT . '/src/league.php';
@@ -34,3 +36,4 @@ if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
 }
 
 db_init($config['db']);
+time_boot();

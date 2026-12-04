@@ -4,6 +4,7 @@ Phase 2 will add the cross-club isolation cases to ISOLATION below."""
 import http.cookiejar, os, re, subprocess, sys, urllib.error, urllib.parse, urllib.request
 
 BASE = os.environ["TEST_BASE"]; MYSQL = os.environ["TEST_MYSQL"]; DB = os.environ["TEST_DB"]
+MODE = os.environ.get("TIME_MODE", "utc")   # "legacy" = old local-time storage, "utc" = Phase 1 storage
 PASS = FAIL = 0
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -33,12 +34,14 @@ def check(name, ok, detail=""):
     else:  FAIL += 1; print(f"  FAIL  {name} {detail}")
 
 def sql(q):
-    return subprocess.run(MYSQL.split() + ["-N", DB, "-e", q], capture_output=True, text=True, check=True).stdout.strip()
+    # In utc mode the app runs its database session in UTC, so the test's NOW() must too.
+    pre = "SET time_zone='+00:00'; " if MODE == "utc" else ""
+    return subprocess.run(MYSQL.split() + ["-N", DB, "-e", pre + q], capture_output=True, text=True, check=True).stdout.strip()
 
 BAD = re.compile(r"(Warning|Notice|Fatal error|Deprecated|Parse error)</b>|\b(Warning|Notice|Fatal error): ")
 PUBLIC_PAGES = ["/index.php", "/results.php", "/leaderboard.php", "/standings.php", "/profile.php"]
 ADMIN_PAGES = ["/admin/index.php", "/admin/seasons.php", "/admin/teams.php", "/admin/schedule.php",
-               "/admin/import.php", "/admin/users.php", "/admin/theme.php", "/admin/invites.php"]
+               "/admin/import.php", "/admin/users.php", "/admin/theme.php", "/admin/invites.php", "/admin/settings.php"]
 
 ADMIN_PAGES.append("/admin/week.php?id=1")
 # create two ordinary members and make sure the seeded ones can log in
@@ -91,6 +94,48 @@ tok = m.csrf(f"/index.php?week={wk['2']}")
 m.req("/index.php", {"_csrf": tok, "week_id": wk["2"], f"pick[{lg_id}]": lhome})
 check("locked game can't be smuggled via open week", sql(f"SELECT COUNT(*) FROM picks WHERE user_id={uid} AND game_id={lg_id}") == before)
 sql(f"DELETE FROM picks WHERE user_id={uid} AND game_id={g_id}")
+
+print(f"time handling ({MODE} mode)")
+s, html, _ = c.req("/index.php?week=" + wk["2"])
+check("picks banner names the zone (CT)", re.search(r"Open until [A-Za-z]{3} [A-Za-z]{3} \d+, \d+:\d\d [AP]M CT", html) is not None)
+s, html, _ = c.req("/")
+check("footer names the league zone", "America/Chicago (CT)" in c.req("/index.php")[1])
+tok = c.csrf("/admin/schedule.php")
+c.req("/admin/schedule.php", {"_csrf": tok, "action": "add", "week_number": "88", "game_date": "2027-01-17", "lock_time": "20:45"})
+want = "2027-01-18 02:45:00" if MODE == "utc" else "2027-01-17 20:45:00"
+check("new week stores the lock time in the " + MODE + " format", sql("SELECT lock_at FROM weeks WHERE week_number=88") == want, sql("SELECT lock_at FROM weeks WHERE week_number=88"))
+w88 = sql("SELECT id FROM weeks WHERE week_number=88")
+s, html, _ = c.req(f"/admin/week.php?id={w88}")
+check("week form shows the lock time as typed (20:45)", 'name="lock_time" value="20:45"' in html)
+check("week page shows the zone beside it", "Sun Jan 17, 8:45 PM CT" in html)
+tok = c.csrf(f"/admin/week.php?id={w88}")
+s, _, _ = c.req("/admin/week.php", {"_csrf": tok, "week_id": w88, "action": "week", "game_date": "2026-03-08", "lock_time": "02:30", "is_published": "1", "notes": ""})
+s, html, _ = c.req(f"/admin/week.php?id={w88}")
+check("a time inside the spring-forward gap is moved and the admin is told", "does not exist" in html)
+want = "2026-03-08 08:30:00" if MODE == "utc" else "2026-03-08 03:30:00"
+check("  gap time stored as the same wall time after the jump", sql("SELECT lock_at FROM weeks WHERE week_number=88") == want, sql("SELECT lock_at FROM weeks WHERE week_number=88"))
+tok = c.csrf(f"/admin/week.php?id={w88}")
+c.req("/admin/week.php", {"_csrf": tok, "week_id": w88, "action": "week", "game_date": "2026-11-01", "lock_time": "01:30", "is_published": "1", "notes": ""})
+s, html, _ = c.req(f"/admin/week.php?id={w88}")
+check("a repeated fall-back time is flagged", "happens twice" in html)
+sql("DELETE FROM weeks WHERE week_number=88")
+tok = c.csrf("/admin/schedule.php")
+s, _, h = c.req("/admin/schedule.php", {"_csrf": tok, "action": "add", "week_number": "89", "game_date": "not-a-date", "lock_time": "8pm"})
+check("bad date/time is rejected with a message, no crash", s == 302 and sql("SELECT COUNT(*) FROM weeks WHERE week_number=89") == "0")
+if MODE == "utc":
+    tok = c.csrf("/admin/settings.php")
+    c.req("/admin/settings.php", {"_csrf": tok, "timezone": "America/Toronto", "time_format": "24"})
+    s, html, _ = c.req("/index.php?week=" + wk["2"])
+    check("changing the league zone changes the display (ET, 24-hour)", re.search(r"Open until [A-Za-z]{3} [A-Za-z]{3} \d+, \d\d:\d\d ET", html) is not None)
+    tok = c.csrf("/admin/settings.php")
+    c.req("/admin/settings.php", {"_csrf": tok, "timezone": "Mars/Base", "time_format": "12"})
+    check("an invalid zone is refused", "America/Toronto" in c.req("/admin/settings.php")[1])
+    tok = c.csrf("/admin/settings.php")
+    c.req("/admin/settings.php", {"_csrf": tok, "timezone": "America/Chicago", "time_format": "12"})
+    check("zone restored to Central", "CT" in c.req("/index.php?week=" + wk["2"])[1])
+else:
+    s, html, _ = c.req("/admin/settings.php")
+    check("settings page explains zone changes wait for the migration", "migration hasn't been run" in html)
 
 print("deactivated account")
 sql("UPDATE users SET is_active=0 WHERE email='sam@example.com'")

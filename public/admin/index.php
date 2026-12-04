@@ -37,5 +37,6 @@ layout_header('Admin');
   <a href="/admin/invites.php">Invites &amp; QR codes</a>
   <a href="/admin/users.php">Members</a>
   <a href="/admin/theme.php">Site theme</a>
+  <a href="/admin/settings.php">Time zone &amp; format</a>
 </div>
 <?php layout_footer();

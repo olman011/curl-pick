@@ -98,21 +98,10 @@ function themes_available(): array
     ];
 }
 
-/** All saved settings. Quietly empty if the settings table hasn't been created yet. */
+/** All platform-level settings as name => value (the theme code only needs these). */
 function settings_all(bool $refresh = false): array
 {
-    static $cache = null;
-    if ($cache === null || $refresh) {
-        $cache = [];
-        try {
-            foreach (db_all('SELECT name, value FROM settings') as $row) {
-                $cache[$row['name']] = $row['value'];
-            }
-        } catch (Throwable $e) {
-            // Migration not run yet: behave as if nothing is set so the site keeps working.
-        }
-    }
-    return $cache;
+    return settings_scoped_all($refresh)['platform'][0] ?? [];
 }
 
 function setting_get(string $name, ?string $default = null): ?string
@@ -123,8 +112,7 @@ function setting_get(string $name, ?string $default = null): ?string
 /** Throws if the settings table is missing - callers that can recover should catch it. */
 function setting_set(string $name, string $value): void
 {
-    db_run('REPLACE INTO settings (name, value) VALUES (?, ?)', [$name, $value]);
-    settings_all(true);
+    scoped_setting_set($name, $value);
 }
 
 /** The theme members see: the saved choice, falling back to classic if it's unknown. */
