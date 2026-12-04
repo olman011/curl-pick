@@ -46,7 +46,7 @@ FTP_URL='ftp://192.168.0.1:21/G/CurlPick/'
 FTP_NETRC=/etc/hogline/ftp.netrc
 ```
 Run `ops/backup.sh` and confirm the files appear in `G/CurlPick`. The uploader checks each file's size after sending and remembers what it has sent.
-Notes: plain FTP sends the password unencrypted, which is acceptable on your home network but not over the internet. Set `GPG_RECIPIENT` (step 3) so the dumps on the share are unreadable even to someone who finds them. The share is not cleaned automatically; delete old files from `G/CurlPick` every few months, or ask me to add pruning. Also, if the router and the web server are the same box or on the same power, the share isn't truly "off-site"; consider a monthly copy to a USB drive or cloud bucket too.
+Notes: plain FTP sends the password unencrypted, which is acceptable on your home network but not over the internet. Set `GPG_RECIPIENT` (step 3) so the dumps on the share are unreadable even to someone who finds them. The share is tidied automatically after each successful upload: nightly backups are kept 30 days and Sunday backups 26 weeks (change `REMOTE_KEEP_DAILY` / `REMOTE_KEEP_WEEKLY` in ops.env), and it never prunes below 3 backups or after a failed upload. Preview what it would delete with `PRUNE_DRY=1 ops/prune-ftp.sh`. Also, if the router and the web server are the same box or on the same power, the share isn't truly "off-site"; consider a monthly copy to a USB drive or cloud bucket too.
 
 ## 5. Nightly schedule
 ```

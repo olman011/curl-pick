@@ -16,4 +16,6 @@ for f in "$BACKUP_DIR"/hogline-*.sql.gz* "$BACKUP_DIR"/config-*.gpg; do
   rs="$(curl -sS --netrc-file "$FTP_NETRC" -I "$FTP_URL$n" | tr -d '\r' | awk -F': ' 'tolower($1)=="content-length"{print $2}')"
   if [ "$rs" = "$(stat -c %s "$f")" ]; then echo "$n" >> "$DONE"; log "uploaded $n"; else log "size mismatch for $n (remote=$rs)"; fail=1; fi
 done
+# Only tidy the share when every upload in this run succeeded.
+if [ "$fail" = 0 ]; then "$(dirname "$0")/prune-ftp.sh" || log "prune skipped or failed (backups themselves are fine)"; fi
 exit $fail
