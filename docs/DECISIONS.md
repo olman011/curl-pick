@@ -19,10 +19,16 @@ Source for entries 1-12: the Multi-Club Platform Scoping Document, section 2, ap
 | 12 | The header shows the club logo and club name, the league appears in the switcher, and “Curl Pick” sits in the footer | Members see their own club first, and the platform name stays visible without competing with it (Section 9). | Approved |
 | 13 | Phase 0 changes no app code; backups and tests live in `ops/` and `tests/` | Nothing in Phase 0 can break the live site. | Approved |
 | 14 | Backups are dumped nightly at 03:15, kept 14 days (plus 8 weekly Sunday dumps) and copied off the machine; offsite copies are GPG-encrypted | Database dumps contain every member's email and password hash. | Proposed, confirm in setup |
-
 | 15 | Phase 1 stores every instant in UTC; the app runs in two modes behind a `time_utc` setting until the data is migrated | The new code can be deployed first with no visible change; one script converts the data and flips the switch in a single transaction, and can roll back. | Approved |
 | 16 | Daylight-saving rules for typed local times: a nonexistent time moves to the same wall time after the jump; a repeated time means the first occurrence; the admin is told in both cases | Deterministic and tested every year of the calendar (`tests/tz_test.php`). | Approved |
 | 17 | Settings are saved per scope (platform, club, league) and looked up league, then club, then platform | Phase 1 adds the columns and lookup chain with only the platform scope in use; Phase 2 fills in the rest. | Approved |
+| 18 | Phase 2 adds `clubs`, `leagues` and `league_members`; seasons and invites belong to a league; teams, weeks, games and picks are scoped through their season | A season, week, team or invite id from another league is "not found". The current league is held in the session but re-checked against real memberships on every request. | Approved |
+| 19 | Membership status is `active` or `removed`; removing never deletes picks, and people who played a season stay in that season's results | Implements decision 9 for leavers. Rejoining by invite restores the same membership. | Approved |
+| 20 | Time zone is stored on the league, the 12/24-hour clock on the club; the settings chain is league, club, platform | One club shares a clock style; each league can sit in its own zone (decisions 5 and 10). | Approved |
+| 21 | Until Phase 3, an account marked admin runs the leagues it belongs to (`can_admin_league()`); account-wide actions (promote, disable, delete) are refused for anyone in more than one league | A league admin can never reach, or escalate someone into, another league. Phase 3 replaces the function with roles. | Approved |
+| 22 | The Phase 2 migration is a separate self-contained script in three steps (schema, data, finish); the first two are compatible with the old code | The site keeps working while you prepare; rolling back is easy until "finish". | Approved |
+| 23 | A club's league cap counts active leagues only; the default cap is 10 | Archived leagues free a place (decision 9). | Approved |
+| 24 | Each league has its own active season; activating one never deactivates another league's | Needed for independent leagues. | Approved |
 
 ## How to add an entry
 Date, what was decided, why, and what it changes. Two or three lines is plenty.

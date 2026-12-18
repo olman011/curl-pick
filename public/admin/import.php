@@ -46,7 +46,7 @@ if (is_post()) {
     }
     $colIndex = array_flip($header);
 
-    $defaultLockTime = (string)config('app.default_lock_time');
+    $defaultLockTime = league_default_lock_time();
 
     // First pass: read and validate every row before touching the database.
     $rows = [];
@@ -209,7 +209,7 @@ layout_header('Import season');
     <li><strong>game_date</strong> &mdash; required, YYYY-MM-DD</li>
     <li><strong>home_team</strong> &mdash; required, matched by exact name (created if new)</li>
     <li><strong>away_team</strong> &mdash; required, matched by exact name (created if new)</li>
-    <li><strong>lock_time</strong> &mdash; optional, HH:MM (24-hour) in the league's time zone (<?= h(tz_abbrev(new DateTimeImmutable('now', league_timezone()))) ?>), defaults to <?= h((string)config('app.default_lock_time')) ?></li>
+    <li><strong>lock_time</strong> &mdash; optional, HH:MM (24-hour) in the league's time zone (<?= h(tz_abbrev(new DateTimeImmutable('now', league_timezone()))) ?>), defaults to <?= h(league_default_lock_time()) ?></li>
     <li><strong>location</strong> &mdash; optional, e.g. sheet name</li>
   </ul>
   <p>Example:</p>

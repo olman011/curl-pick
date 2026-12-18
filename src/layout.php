@@ -4,7 +4,10 @@ declare(strict_types=1);
 function layout_header(string $title, bool $chrome = true): void
 {
     $user = current_user();
-    $appName = (string)config('app.name');
+    $league = $user ? current_league() : null;
+    // The header shows the club; the footer says Curl Pick. Signed-out pages show the platform name.
+    $appName = $league ? (string)$league['club_name'] : platform_name();
+    $myLeagues = ($chrome && $user) ? leagues_for_user((int)$user['id']) : [];
     $themeKey = theme_active_key();
     $theme = themes_available()[$themeKey];
     $previewing = theme_preview_key() !== null;
@@ -33,13 +36,32 @@ function layout_header(string $title, bool $chrome = true): void
   <?php endif; ?>
 </header>
 
+<?php if ($chrome && $user && $league): ?>
+  <?php if (count($myLeagues) > 1): ?>
+  <form method="post" action="/switch.php" class="league-switch">
+    <?= csrf_field() ?>
+    <input type="hidden" name="back" value="<?= h((string)strtok((string)($_SERVER['REQUEST_URI'] ?? '/'), '?')) ?>">
+    <label>League
+      <select name="league_id" onchange="this.form.submit()">
+        <?php foreach ($myLeagues as $l): ?>
+          <option value="<?= (int)$l['id'] ?>"<?= (int)$l['id'] === (int)$league['id'] ? ' selected' : '' ?>><?= h($l['club_name'] . ' - ' . $l['name']) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+    <noscript><button type="submit" class="btn-small">Go</button></noscript>
+  </form>
+  <?php else: ?>
+  <div class="league-label"><?= h($league['name']) ?></div>
+  <?php endif; ?>
+<?php endif; ?>
+
 <?php if ($chrome && $user): ?>
 <nav class="tabs">
   <a href="/index.php">Picks</a>
   <a href="/results.php">Results</a>
   <a href="/leaderboard.php">Leaders</a>
   <a href="/standings.php">Standings</a>
-  <?php if ((int)$user['is_admin'] === 1): ?><a href="/admin/index.php">Admin</a><?php endif; ?>
+  <?php if ($league && can_admin_league($user, (int)$league['id'])): ?><a href="/admin/index.php">Admin</a><?php endif; ?>
 </nav>
 <?php endif; ?>
 
@@ -58,8 +80,24 @@ function layout_footer(): void
 {
     ?>
 </main>
-<footer class="foot">Picks lock at <?= h(fmt_clock((string)config('app.default_lock_time'))) ?> game day &middot; times shown in <?= h(league_timezone_label()) ?></footer>
+<footer class="foot"><?php if (current_league()): ?>Picks lock at <?= h(fmt_clock(league_default_lock_time())) ?> game day &middot; times shown in <?= h(league_timezone_label()) ?> &middot; <?php endif; ?><?= h(platform_name()) ?></footer>
 </body>
 </html>
 <?php
+}
+
+/** Signed in but not in any league (removed, or the league was archived): say so plainly. */
+function layout_no_league(): void
+{
+    layout_header('No league', false);
+    ?>
+<h1>You are not in a league</h1>
+<div class="card">
+  <p>Your account is not a member of any active league right now.</p>
+  <p class="muted">Ask a league admin for an invite link, then open it while signed in to join.</p>
+  <a class="btn btn-secondary" href="/profile.php">Your profile</a> <a class="btn btn-secondary" href="/logout.php">Sign out</a>
+</div>
+<?php
+    layout_footer();
+    exit;
 }

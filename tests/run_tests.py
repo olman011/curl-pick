@@ -124,14 +124,14 @@ s, _, h = c.req("/admin/schedule.php", {"_csrf": tok, "action": "add", "week_num
 check("bad date/time is rejected with a message, no crash", s == 302 and sql("SELECT COUNT(*) FROM weeks WHERE week_number=89") == "0")
 if MODE == "utc":
     tok = c.csrf("/admin/settings.php")
-    c.req("/admin/settings.php", {"_csrf": tok, "timezone": "America/Toronto", "time_format": "24"})
+    c.req("/admin/settings.php", {"_csrf": tok, "timezone": "America/Toronto", "time_format": "24", "default_lock_time": "20:45", "games_per_week": "8"})
     s, html, _ = c.req("/index.php?week=" + wk["2"])
     check("changing the league zone changes the display (ET, 24-hour)", re.search(r"Open until [A-Za-z]{3} [A-Za-z]{3} \d+, \d\d:\d\d ET", html) is not None)
     tok = c.csrf("/admin/settings.php")
-    c.req("/admin/settings.php", {"_csrf": tok, "timezone": "Mars/Base", "time_format": "12"})
+    c.req("/admin/settings.php", {"_csrf": tok, "timezone": "Mars/Base", "time_format": "12", "default_lock_time": "20:45", "games_per_week": "8"})
     check("an invalid zone is refused", "America/Toronto" in c.req("/admin/settings.php")[1])
     tok = c.csrf("/admin/settings.php")
-    c.req("/admin/settings.php", {"_csrf": tok, "timezone": "America/Chicago", "time_format": "12"})
+    c.req("/admin/settings.php", {"_csrf": tok, "timezone": "America/Chicago", "time_format": "12", "default_lock_time": "20:45", "games_per_week": "8"})
     check("zone restored to Central", "CT" in c.req("/index.php?week=" + wk["2"])[1])
 else:
     s, html, _ = c.req("/admin/settings.php")

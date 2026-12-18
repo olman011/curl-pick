@@ -13,10 +13,10 @@ if (is_post()) {
         $name = trim((string)($_POST['name'] ?? ''));
         if ($name === '') {
             flash('Season name is required.', 'error');
-        } elseif (db_one('SELECT id FROM seasons WHERE name = ?', [$name])) {
+        } elseif (db_one('SELECT id FROM seasons WHERE name = ? AND league_id = ?', [$name, current_league_id()])) {
             flash('A season named "' . $name . '" already exists.', 'error');
         } else {
-            db_run('INSERT INTO seasons (name) VALUES (?)', [$name]);
+            db_run('INSERT INTO seasons (league_id, name) VALUES (?, ?)', [current_league_id(), $name]);
             $newId = (int)db()->lastInsertId();
             // First season ever created becomes active automatically.
             if (!season_active()) {
@@ -33,15 +33,19 @@ if (is_post()) {
     } elseif ($action === 'rename') {
         $id = post_int('season_id');
         $name = trim((string)($_POST['name'] ?? ''));
-        if ($id && $name !== '') {
-            db_run('UPDATE seasons SET name = ? WHERE id = ?', [$name, $id]);
-            flash('Season renamed.');
+        if ($id && $name !== '' && season_find($id)) {
+            if (db_one('SELECT id FROM seasons WHERE name = ? AND league_id = ? AND id <> ?', [$name, current_league_id(), $id])) {
+                flash('A season named "' . $name . '" already exists.', 'error');
+            } else {
+                db_run('UPDATE seasons SET name = ? WHERE id = ? AND league_id = ?', [$name, $id, current_league_id()]);
+                flash('Season renamed.');
+            }
         }
     } elseif ($action === 'set_drop_weeks') {
         $id = post_int('season_id');
         $drop = post_int('drop_weeks');
-        if ($id && $drop !== null && $drop >= 0) {
-            db_run('UPDATE seasons SET drop_weeks = ? WHERE id = ?', [$drop, $id]);
+        if ($id && $drop !== null && $drop >= 0 && season_find($id)) {
+            db_run('UPDATE seasons SET drop_weeks = ? WHERE id = ? AND league_id = ?', [$drop, $id, current_league_id()]);
             flash('Drop-weeks updated.');
         } else {
             flash('Enter a whole number of 0 or more.', 'error');
@@ -52,7 +56,7 @@ if (is_post()) {
         if ($season && $action === 'hide' && (int)$season['is_active'] === 1) {
             flash('Cannot hide the active season. Activate a different one first.', 'error');
         } elseif ($season) {
-            db_run('UPDATE seasons SET is_hidden = ? WHERE id = ?', [$action === 'hide' ? 1 : 0, $id]);
+            db_run('UPDATE seasons SET is_hidden = ? WHERE id = ? AND league_id = ?', [$action === 'hide' ? 1 : 0, $id, current_league_id()]);
             flash($action === 'hide' ? 'Season hidden from members.' : 'Season is visible again.');
         }
     } elseif ($action === 'delete') {
@@ -61,7 +65,7 @@ if (is_post()) {
         if ($season && (int)$season['is_active'] === 1) {
             flash('Cannot delete the active season. Activate a different one first.', 'error');
         } elseif ($season) {
-            db_run('DELETE FROM seasons WHERE id = ?', [$id]);
+            db_run('DELETE FROM seasons WHERE id = ? AND league_id = ?', [$id, current_league_id()]);
             flash('Season and all its teams, weeks, games, and picks were deleted.');
         }
     }

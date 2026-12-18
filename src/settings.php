@@ -8,13 +8,21 @@ declare(strict_types=1);
  * with their ids. A lookup walks a chain from the most specific scope to the platform, so a
  * league's own choice beats its club's, which beats the platform default.
  *
- * Phase 1 only uses the platform scope. The chain function is the single place Phase 2 will extend.
+ * Phase 2 added the league and club scopes to the chain. Time zone and clock format are stored on the league and
+ * club rows themselves; the settings table is for everything else (themes arrive per club in Phase 5).
  */
 
-/** The scopes to search, most specific first. Phase 2 prepends the current league and club here. */
+/** The scopes to search, most specific first: the current league, then its club, then the platform. */
 function setting_scope_chain(): array
 {
-    return [['platform', 0]];
+    $chain = [];
+    $league = function_exists('current_league') ? current_league() : null;
+    if ($league) {
+        $chain[] = ['league', (int)$league['id']];
+        $chain[] = ['club', (int)$league['club_id']];
+    }
+    $chain[] = ['platform', 0];
+    return $chain;
 }
 
 /**

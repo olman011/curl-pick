@@ -42,12 +42,16 @@ function tz_is_valid(string $name): bool
     return $name !== '' && in_array($name, DateTimeZone::listIdentifiers(), true);
 }
 
-/** The IANA zone name members see. Phase 2 will resolve this per league; today it is one platform value. */
+/** The IANA zone name members see: the current league's own zone; the platform value when there is no league (signed out, scripts). */
 function league_timezone_name(): string
 {
     $config = (string)config('app.timezone');
     if (!time_is_utc()) {
         return $config;   // legacy mode: the config zone is the single source of truth
+    }
+    $leagueZone = function_exists('current_league') ? (string)(current_league()['timezone'] ?? '') : '';
+    if (tz_is_valid($leagueZone)) {
+        return $leagueZone;
     }
     $saved = scoped_setting_get('timezone', $config);
     return tz_is_valid((string)$saved) ? (string)$saved : $config;
@@ -58,8 +62,13 @@ function league_timezone(): DateTimeZone
     return new DateTimeZone(league_timezone_name());
 }
 
+/** 12- or 24-hour clock: a club-wide choice, so every league in a club looks the same. */
 function time_is_24h(): bool
 {
+    $club = function_exists('current_league') ? current_league() : null;
+    if ($club !== null) {
+        return ($club['club_time_format'] ?? '12') === '24';
+    }
     return scoped_setting_get('time_format', '12') === '24';
 }
 

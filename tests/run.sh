@@ -25,9 +25,7 @@ $MYSQL_ADMIN -e "DROP DATABASE IF EXISTS $DB; CREATE DATABASE $DB CHARACTER SET 
   CREATE USER '$DBUSER'@'127.0.0.1' IDENTIFIED BY '$PASS'; CREATE USER '$DBUSER'@'localhost' IDENTIFIED BY '$PASS';
   GRANT ALL ON $DB.* TO '$DBUSER'@'127.0.0.1'; GRANT ALL ON $DB.* TO '$DBUSER'@'localhost';"
 $MYSQL_ADMIN "$DB" < "$WORK/app/db/schema.sql"
-$MYSQL_ADMIN "$DB" -e "DELETE FROM settings WHERE name='time_utc';"   # start as today's live site does: old local-time storage
-( cd "$WORK/app" && php bin/seed_demo.php >/dev/null && php bin/create_admin.php "Test Admin" admin@example.com testpass123 >/dev/null \
-  && mkdir -p tests && cp "$HERE/seed_legacy_times.php" tests/ && php tests/seed_legacy_times.php )
+( cd "$WORK/app" && php bin/seed_demo.php >/dev/null && php bin/create_admin.php "Test Admin" admin@example.com testpass123 >/dev/null )
 # week 1 locked (in the past), week 2 open (future); both published
 $MYSQL_ADMIN "$DB" -e "UPDATE weeks SET is_published=1, lock_at=DATE_SUB(NOW(), INTERVAL 2 DAY) WHERE week_number=1;
                        UPDATE weeks SET is_published=1, lock_at=DATE_ADD(NOW(), INTERVAL 2 DAY) WHERE week_number=2;"
@@ -36,8 +34,12 @@ for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$PORT/login.php"
 
 echo "== unit tests: daylight saving and time zones"
 RC=0; php "$HERE/tz_test.php" | tail -3 || RC=1
-echo "== running tests (legacy -> migrate -> utc -> rollback)"
-TEST_APP="$WORK/app" TEST_BASE="http://127.0.0.1:$PORT" TEST_MYSQL="$MYSQL_ADMIN" TEST_DB="$DB" python3 -I "$HERE/run_suite.py" || RC=1
+echo "== integration tests (one league: the St. Paul experience)"
+TEST_BASE="http://127.0.0.1:$PORT" TEST_MYSQL="$MYSQL_ADMIN" TEST_DB="$DB" TIME_MODE=utc python3 -I "$HERE/run_tests.py" || RC=1
+echo "== isolation tests (two clubs, several leagues)"
+TEST_BASE="http://127.0.0.1:$PORT" TEST_MYSQL="$MYSQL_ADMIN" TEST_DB="$DB" python3 -I "$HERE/isolation.py" || RC=1
+echo "== migration test (a Phase 1 database becomes St. Paul / Metro League)"
+TEST_APP="$WORK/app" TEST_MYSQL="$MYSQL_ADMIN" TEST_PASS="$PASS" TEST_DBUSER="$DBUSER" HERE="$HERE" python3 -I "$HERE/migration_test.py" || RC=1
 if [ -n "${LOAD_USERS:-}" ]; then
   echo "== load test ($LOAD_USERS members)"; mkdir -p "$WORK/app/tests"; cp "$HERE/seed_loadtest.php" "$WORK/app/tests/"; ( cd "$WORK/app" && php tests/seed_loadtest.php "$LOAD_USERS" )
   python3 -I "$HERE/load.py" --base "http://127.0.0.1:$PORT" --users "$LOAD_USERS" --concurrency "${LOAD_CONCURRENCY:-40}" || RC=1

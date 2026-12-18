@@ -11,7 +11,7 @@ if (is_post()) {
         if (mail_is_configured()) {
             // Issue a token now (unissued until the send confirms) and try to email it.
             $token = create_password_reset((int)$user['id'], false);
-            $appName = (string)config('app.name');
+            $appName = platform_name();
             $result = send_mail(
                 $user['email'],
                 $user['name'],

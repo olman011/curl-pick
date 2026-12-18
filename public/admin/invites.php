@@ -13,25 +13,25 @@ if (is_post()) {
         $maxUses = max(1, (int)($_POST['max_uses'] ?? 1));
         $days = max(1, (int)($_POST['expires_days'] ?? 30));
         db_run(
-            'INSERT INTO invites (code, label, max_uses, expires_at, created_by) VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL ? DAY), ?)',
-            [bin2hex(random_bytes(16)), $label ?: null, $maxUses, $days, $admin['id']]
+            'INSERT INTO invites (league_id, code, label, max_uses, expires_at, created_by) VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? DAY), ?)',
+            [current_league_id(), bin2hex(random_bytes(16)), $label ?: null, $maxUses, $days, $admin['id']]
         );
         flash('Invite created.');
     } elseif ($action === 'revoke') {
         $id = post_int('invite_id');
         if ($id) {
-            db_run('UPDATE invites SET expires_at = NOW() WHERE id = ?', [$id]);
+            $n = db_run('UPDATE invites SET expires_at = NOW() WHERE id = ? AND league_id = ?', [$id, current_league_id()]);
             flash('Invite revoked.');
         }
     }
     redirect('/admin/invites.php');
 }
 
-$invites = db_all('SELECT * FROM invites ORDER BY created_at DESC');
+$invites = db_all('SELECT * FROM invites WHERE league_id = ? ORDER BY created_at DESC', [current_league_id()]);
 layout_header('Invites');
 ?>
 <h1>Invites</h1>
-<p class="sub">Share the link or let people scan the QR code. Use a multi-use invite for a whole team.</p>
+<p class="sub">Invites for <strong><?= h(current_league()['name']) ?></strong>. Each link adds people to this league only. Share the link or let people scan the QR code; use a multi-use invite for a whole team.</p>
 
 <form method="post" class="card">
   <?= csrf_field() ?>
@@ -67,7 +67,7 @@ layout_header('Invites');
       <p class="mono"><?= h($url) ?></p>
       <div class="row">
         <button class="btn-small btn-secondary" type="button" onclick="navigator.clipboard.writeText('<?= h($url) ?>')">Copy link</button>
-        <a class="btn btn-small btn-secondary" href="mailto:?subject=<?= rawurlencode('Join ' . (string)config('app.name')) ?>&amp;body=<?= rawurlencode("You're invited to the picks league. Create your account here: " . $url) ?>">Email invite</a>
+        <a class="btn btn-small btn-secondary" href="mailto:?subject=<?= rawurlencode('Join ' . (string)current_league()['name'] . ' on ' . platform_name()) ?>&amp;body=<?= rawurlencode("You're invited to " . (string)current_league()['name'] . ' (' . (string)current_league()['club_name'] . '). Join here: ' . $url) ?>">Email invite</a>
       </div>
       <form method="post" style="margin-top:10px">
         <?= csrf_field() ?>

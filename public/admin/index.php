@@ -7,10 +7,13 @@ require_admin();
 
 $pendingResetUsers = db_all(
     "SELECT u.name FROM password_resets pr JOIN users u ON u.id = pr.user_id
-     WHERE pr.used_at IS NULL AND pr.issued_at IS NULL ORDER BY pr.requested_at"
+     WHERE pr.used_at IS NULL AND pr.issued_at IS NULL
+       AND u.id IN (SELECT user_id FROM league_members WHERE league_id = ? AND status = 'active')
+     ORDER BY pr.requested_at",
+    [current_league_id()]
 );
 $pendingResets = count($pendingResetUsers);
-$memberCount = (int)db_value('SELECT COUNT(*) FROM users WHERE is_active = 1');
+$memberCount = (int)db_value("SELECT COUNT(*) FROM users u JOIN league_members m ON m.user_id = u.id AND m.league_id = ? AND m.status = 'active' WHERE u.is_active = 1", [current_league_id()]);
 $season = season_active();
 $teamCount = $season ? (int)db_value('SELECT COUNT(*) FROM teams WHERE season_id = ? AND is_active = 1', [$season['id']]) : 0;
 $weekCount = $season ? (int)db_value('SELECT COUNT(*) FROM weeks WHERE season_id = ?', [$season['id']]) : 0;
@@ -38,5 +41,6 @@ layout_header('Admin');
   <a href="/admin/users.php">Members</a>
   <a href="/admin/theme.php">Site theme</a>
   <a href="/admin/settings.php">Time zone &amp; format</a>
+  <a href="/admin/leagues.php">Clubs &amp; leagues</a>
 </div>
 <?php layout_footer();

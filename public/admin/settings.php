@@ -25,13 +25,16 @@ if (is_post()) {
     } elseif (!tz_is_valid($zone)) {
         flash('Choose a time zone from the list.', 'error');
     } else {
-        try {
-            scoped_setting_set('timezone', $zone);
-            scoped_setting_set('time_format', $format);
-            flash('Saved. Every pick deadline keeps its exact moment; it now displays in ' . $zone . '.');
-        } catch (Throwable $e) {
-            flash('Could not save - has db/MIGRATION_phase1_settings.sql been run?', 'error');
+        $lock = trim((string)($_POST['default_lock_time'] ?? ''));
+        $games = (int)($_POST['games_per_week'] ?? 0);
+        if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $lock) || $games < 1 || $games > 30) {
+            flash('Enter the usual lock time as HH:MM and 1 to 30 games per week.', 'error');
+            redirect('/admin/settings.php');
         }
+        // The zone, usual lock time and games per week belong to this league; the 12/24-hour clock to the whole club.
+        db_run('UPDATE leagues SET timezone = ?, default_lock_time = ?, games_per_week = ? WHERE id = ?', [$zone, $lock, $games, current_league_id()]);
+        db_run('UPDATE clubs SET time_format = ? WHERE id = ?', [$format, (int)current_league()['club_id']]);
+        flash('Saved. Every pick deadline keeps its exact moment; it now displays in ' . $zone . '.');
     }
     redirect('/admin/settings.php');
 }
@@ -66,6 +69,13 @@ layout_header('Settings');
   </label>
   <p class="muted">Admins enter pick-lock times in this zone, and every page names it. Changing it does not move any
     deadline in time; it only changes how the deadline is displayed.</p>
+  <label class="field">Usual pick lock time (in the league's zone)
+    <input type="time" name="default_lock_time" value="<?= h(league_default_lock_time()) ?>" required>
+  </label>
+  <label class="field">Games per week
+    <input type="number" name="games_per_week" min="1" max="30" value="<?= (int)league_games_per_week() ?>" required>
+  </label>
+  <p class="muted">The lock time is what new weeks start with and what the footer shows; each week can still have its own.</p>
   <label class="field">Time format
     <select name="time_format" <?= $utc ? '' : 'disabled' ?>>
       <option value="12" <?= !time_is_24h() ? 'selected' : '' ?>>12-hour (8:45 PM)</option>

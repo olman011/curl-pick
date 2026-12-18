@@ -5,8 +5,49 @@ require APP_ROOT . '/src/layout.php';
 
 $code = trim((string)($_REQUEST['code'] ?? ''));
 $invite = $code !== '' ? find_usable_invite($code) : null;
+$inviteLeague = $invite ? league_find((int)$invite['league_id']) : null;
+if (!league_is_open($inviteLeague)) {
+    $invite = null;          // the league (or its club) has been closed since the invite was made
+}
+$viewer = current_user();
 
-if (is_post() && $invite) {
+/** Spend one use of an invite. False if someone else used the last one a moment ago. */
+function invite_consume(int $inviteId): bool
+{
+    return db_run('UPDATE invites SET used_count = used_count + 1 WHERE id = ? AND used_count < max_uses', [$inviteId])->rowCount() === 1;
+}
+
+if (is_post() && $invite && $viewer) {
+    // A signed-in person joining another league with the same account. One invite = one league.
+    csrf_check();
+    $leagueId = (int)$invite['league_id'];
+    if (user_is_member((int)$viewer['id'], $leagueId)) {
+        set_current_league($leagueId);
+        flash('You are already in ' . $inviteLeague['name'] . '.');
+        redirect('/index.php');
+    }
+    db()->beginTransaction();
+    try {
+        if (!invite_consume((int)$invite['id'])) {
+            db()->rollBack();
+            flash('That invite has just been used up. Ask for a fresh one.', 'error');
+            redirect('/signup.php?code=' . urlencode($code));
+        }
+        league_add_member((int)$viewer['id'], $leagueId);
+        db()->commit();
+    } catch (Throwable $e) {
+        if (db()->inTransaction()) {
+            db()->rollBack();
+        }
+        throw $e;
+    }
+    set_current_league($leagueId);
+    unset($_SESSION['pending_invite']);
+    flash('Welcome to ' . $inviteLeague['name'] . '! Get your picks in.');
+    redirect('/index.php');
+}
+
+if (is_post() && $invite && !$viewer) {
     csrf_check();
     $name = trim((string)($_POST['name'] ?? ''));
     $email = strtolower(trim((string)($_POST['email'] ?? '')));
@@ -19,7 +60,7 @@ if (is_post() && $invite) {
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = 'Please enter a valid email address.';
     } elseif (db_one('SELECT id FROM users WHERE email = ?', [$email])) {
-        $error = 'That email already has an account. Try signing in instead.';
+        $error = 'That email already has an account. Use "Sign in to join" below to add this league to it.';
     } else {
         $error = password_problem($password, $confirm);
     }
@@ -29,31 +70,55 @@ if (is_post() && $invite) {
     } else {
         db()->beginTransaction();
         try {
+            if (!invite_consume((int)$invite['id'])) {
+                db()->rollBack();
+                flash('That invite has just been used up. Ask for a fresh one.', 'error');
+                redirect('/signup.php?code=' . urlencode($code));
+            }
             $userId = create_user($name, $email, $password);
-            db_run('UPDATE invites SET used_count = used_count + 1 WHERE id = ?', [$invite['id']]);
+            league_add_member($userId, (int)$invite['league_id']);
             db()->commit();
         } catch (Throwable $e) {
-            db()->rollBack();
+            if (db()->inTransaction()) {
+                db()->rollBack();
+            }
             throw $e;
         }
         login_user(['id' => $userId]);
-        flash('Welcome to the league! Get your picks in.');
+        set_current_league((int)$invite['league_id']);
+        flash('Welcome to ' . $inviteLeague['name'] . '! Get your picks in.');
         redirect('/index.php');
     }
     redirect('/signup.php?code=' . urlencode($code));
 }
 
-layout_header('Create your account', false);
+layout_header($viewer ? 'Join a league' : 'Create your account', false);
 ?>
-<h1>Create your account</h1>
+<h1><?= $viewer ? 'Join a league' : 'Create your account' ?></h1>
 <?php if (!$invite): ?>
   <div class="card">
     <p>This invite link is invalid, expired, or already used.</p>
     <p class="muted">Ask the league admin for a fresh invite link or QR code.</p>
     <a class="btn btn-secondary" href="/login.php">Back to sign in</a>
   </div>
+<?php elseif ($viewer): ?>
+  <?php $already = user_is_member((int)$viewer['id'], (int)$invite['league_id']); ?>
+  <div class="card">
+    <p>You are signed in as <strong><?= h($viewer['name']) ?></strong>.</p>
+    <?php if ($already): ?>
+      <p>You are already a member of <strong><?= h($inviteLeague['name']) ?></strong> (<?= h($inviteLeague['club_name']) ?>).</p>
+      <a class="btn" href="/index.php">Go to my picks</a>
+    <?php else: ?>
+      <p>Join <strong><?= h($inviteLeague['name']) ?></strong> at <?= h($inviteLeague['club_name']) ?> with this account? Your other leagues are not affected.</p>
+      <form method="post">
+        <?= csrf_field() ?>
+        <input type="hidden" name="code" value="<?= h($code) ?>">
+        <button type="submit">Join <?= h($inviteLeague['name']) ?></button>
+      </form>
+    <?php endif; ?>
+  </div>
 <?php else: ?>
-  <p class="sub">Invited<?= $invite['label'] ? ' as ' . h($invite['label']) : '' ?>. Pick a password you will remember.</p>
+  <p class="sub">You are invited to <strong><?= h($inviteLeague['name']) ?></strong> at <?= h($inviteLeague['club_name']) ?><?= $invite['label'] ? ' (' . h($invite['label']) . ')' : '' ?>. Pick a password you will remember.</p>
   <form method="post" class="card">
     <?= csrf_field() ?>
     <input type="hidden" name="code" value="<?= h($code) ?>">
@@ -71,5 +136,6 @@ layout_header('Create your account', false);
     </label>
     <button type="submit">Create account</button>
   </form>
+  <p class="center">Already have an account? <a href="/login.php?invite=<?= h(urlencode($code)) ?>">Sign in to join</a></p>
 <?php endif; ?>
 <?php layout_footer();

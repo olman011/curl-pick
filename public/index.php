@@ -4,6 +4,7 @@ require __DIR__ . '/../src/bootstrap.php';
 require APP_ROOT . '/src/layout.php';
 
 $user = require_login();
+require_league();
 
 $weekId = get_int('week') ?? post_int('week_id');
 $week = $weekId ? week_find($weekId) : week_current();

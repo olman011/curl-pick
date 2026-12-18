@@ -4,6 +4,7 @@ require __DIR__ . '/../src/bootstrap.php';
 require APP_ROOT . '/src/layout.php';
 
 $user = require_login();
+require_league();
 
 $season = season_resolve(get_int('season'));
 $seasons = seasons_all();

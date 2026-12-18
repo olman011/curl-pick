@@ -26,14 +26,10 @@ function require_login(): array
     return $user;
 }
 
+/** Admin pages: an admin of the CURRENT league (see src/access.php). */
 function require_admin(): array
 {
-    $user = require_login();
-    if ((int)$user['is_admin'] !== 1) {
-        http_response_code(403);
-        exit('Admins only.');
-    }
-    return $user;
+    return require_league_admin();
 }
 
 function login_user(array $user): void

@@ -18,8 +18,9 @@ if (!$season || (int)$week['season_id'] !== (int)$season['id']) {
     redirect('/admin/schedule.php');
 }
 
-$slots = (int)config('app.games_per_week');
+$slots = league_games_per_week();
 $teams = teams_all(true);
+$allowedTeams = array_flip(array_map(static fn($t) => (int)$t['id'], $teams));
 
 if (is_post()) {
     csrf_check();
@@ -27,7 +28,7 @@ if (is_post()) {
 
     if ($action === 'week') {
         $date = trim((string)($_POST['game_date'] ?? $week['game_date']));
-        $lockTime = trim((string)($_POST['lock_time'] ?? (string)config('app.default_lock_time')));
+        $lockTime = trim((string)($_POST['lock_time'] ?? league_default_lock_time()));
         try {
             $lockAt = lock_at_from_local($date, $lockTime, $issue);
         } catch (InvalidArgumentException $e) {
@@ -65,6 +66,10 @@ if (is_post()) {
                 continue;
             }
             foreach ([$home, $away] as $teamId) {
+                if (!isset($allowedTeams[$teamId])) {
+                    $errors[] = "Game $slot uses a team that is not in this season.";
+                    continue 2;
+                }
                 if (isset($used[$teamId])) {
                     $errors[] = "A team is scheduled twice (game $slot).";
                 }

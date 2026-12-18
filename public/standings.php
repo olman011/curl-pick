@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/../src/bootstrap.php';
 require APP_ROOT . '/src/layout.php';
 
-require_login();
+require_league();
 
 $season = season_resolve(get_int('season'));
 $seasons = seasons_all();

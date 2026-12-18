@@ -27,7 +27,7 @@ function send_mail(string $toEmail, string $toName, string $subject, string $bod
     $username = (string)config('mail.username');
     $password = (string)config('mail.password');
     $fromEmail = (string)(config('mail.from_email') ?? $username);
-    $fromName = (string)(config('mail.from_name') ?? config('app.name'));
+    $fromName = (string)(config('mail.from_name') ?? platform_name());
     $heloHost = (string)(parse_url((string)config('app.base_url'), PHP_URL_HOST) ?: 'localhost');
 
     $transport = ($encryption === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port;

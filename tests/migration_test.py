@@ -1,0 +1,116 @@
+"""Phase 2 migration test: build a database exactly as Phase 1 leaves it, fill it with a season of data, run the
+migration script stage by stage, then run the NEW app against the result and check the St. Paul experience."""
+import http.cookiejar, os, re, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, tempfile, shutil
+
+APP, MYSQL, PASSW, DBUSER, HERE = os.environ["TEST_APP"], os.environ["TEST_MYSQL"], os.environ["TEST_PASS"], os.environ["TEST_DBUSER"], os.environ["HERE"]
+DB = "hogline_mig"; PORT = 8097; PASS = FAIL = 0
+
+def check(name, ok, detail=""):
+    global PASS, FAIL
+    if ok: PASS += 1; print(f"  ok    {name}")
+    else:  FAIL += 1; print(f"  FAIL  {name} {detail}")
+
+def admin_sql(q, db=None):
+    args = MYSQL.split() + (["-N", db] if db else ["-N"])
+    return subprocess.run(args + ["-e", q], capture_output=True, text=True, check=True).stdout.strip()
+def sql(q): return admin_sql("SET time_zone='+00:00'; " + q, DB)
+def sql_fails(q):
+    return subprocess.run(MYSQL.split() + ["-N", DB, "-e", q], capture_output=True, text=True).returncode != 0
+
+work = tempfile.mkdtemp()
+cfg = os.path.join(work, "config.php")
+open(cfg, "w").write(f"<?php return ['db'=>['host'=>'127.0.0.1','port'=>3306,'name'=>'{DB}','user'=>'{DBUSER}','pass'=>'{PASSW}'],"
+                     f"'app'=>['name'=>'Old Name','base_url'=>'http://127.0.0.1:{PORT}','timezone'=>'America/Chicago','default_lock_time'=>'19:30','games_per_week'=>6]];")
+def migrate(*flags):
+    r = subprocess.run(["php", "bin/migrate_phase2_leagues.php", *flags, f"--config={cfg}"], cwd=APP, capture_output=True, text=True)
+    return r.returncode, r.stdout + r.stderr
+
+admin_sql(f"DROP DATABASE IF EXISTS {DB}; CREATE DATABASE {DB} CHARACTER SET utf8mb4; GRANT ALL ON {DB}.* TO '{DBUSER}'@'127.0.0.1'; GRANT ALL ON {DB}.* TO '{DBUSER}'@'localhost';")
+admin_sql(f"SOURCE {HERE}/fixtures/schema_phase1.sql", DB)
+h = subprocess.run(["php", "-r", "echo password_hash('testpass123', PASSWORD_DEFAULT);"], capture_output=True, text=True).stdout
+sql(f"INSERT INTO users (email,name,password_hash,is_admin) VALUES ('boss@example.com','Boss','{h}',1),('dana@example.com','Dana Curler','{h}',0),('sam@example.com','Sam Sweep','{h}',0)")
+sql("INSERT INTO seasons (name,is_active) VALUES ('2025-26',0),('2026-27',1)")
+sql("INSERT INTO teams (season_id,name) SELECT id,'Anderson' FROM seasons WHERE name='2026-27' UNION ALL SELECT id,'Bergman' FROM seasons WHERE name='2026-27' UNION ALL SELECT id,'Old Rink' FROM seasons WHERE name='2025-26'")
+sql("INSERT INTO weeks (season_id,week_number,game_date,lock_at,is_published) SELECT id,1,CURDATE(),DATE_SUB(NOW(),INTERVAL 2 DAY),1 FROM seasons WHERE name='2026-27'")
+sql("INSERT INTO weeks (season_id,week_number,game_date,lock_at,is_published) SELECT id,2,CURDATE(),DATE_ADD(NOW(),INTERVAL 2 DAY),1 FROM seasons WHERE name='2026-27'")
+sql("INSERT INTO games (week_id,slot,home_team_id,away_team_id,home_score,away_score,status) SELECT w.id,1,(SELECT id FROM teams WHERE name='Anderson'),(SELECT id FROM teams WHERE name='Bergman'),7,3,'final' FROM weeks w WHERE week_number=1")
+sql("INSERT INTO games (week_id,slot,home_team_id,away_team_id) SELECT w.id,1,(SELECT id FROM teams WHERE name='Anderson'),(SELECT id FROM teams WHERE name='Bergman') FROM weeks w WHERE week_number=2")
+sql("INSERT INTO picks (user_id,game_id,picked_team_id) SELECT u.id,g.id,g.home_team_id FROM users u JOIN games g WHERE u.email='dana@example.com'")
+sql("INSERT INTO invites (code,label,max_uses) VALUES ('c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0','Tuesday',5)")
+sql("REPLACE INTO settings (scope_type,scope_id,name,value) VALUES ('platform',0,'timezone','America/Toronto'),('platform',0,'time_format','24')")
+N_USERS = int(sql("SELECT COUNT(*) FROM users")); N_PICKS = int(sql("SELECT COUNT(*) FROM picks"))
+
+print("step 1: schema")
+rc, out = migrate("--schema"); check("dry run changes nothing", rc == 0 and sql("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='clubs'") == "0", out)
+rc, out = migrate("--schema", "--apply"); check("schema step applies", rc == 0 and "Step 1 done" in out, out)
+check("tables exist", sql("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('clubs','leagues','league_members')") == "3")
+check("the old site still works at this point: old-style inserts without a league are accepted",
+      not sql_fails("INSERT INTO invites (code,max_uses) VALUES ('d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0',1); INSERT INTO seasons (name) VALUES ('Old code season')"))
+rc, out = migrate("--schema", "--apply"); check("running it twice is harmless", rc == 0, out)
+rc, out = migrate(); check("data step refuses to run before... nothing is lost: dry run works", rc == 0 and "DRY RUN" in out, out)
+
+print("step 2: data")
+check("dry run rolled everything back", sql("SELECT COUNT(*) FROM clubs") == "0" and sql("SELECT COUNT(*) FROM league_members") == "0")
+rc, out = migrate("--apply"); check("data step applies", rc == 0 and "Step 2 done" in out, out)
+check("St. Paul Curling Club and Metro League exist", sql("SELECT CONCAT(c.name,'/',l.name) FROM leagues l JOIN clubs c ON c.id=l.club_id") == "St. Paul Curling Club/Metro League")
+check("the platform time zone and 24-hour choice carried over", sql("SELECT CONCAT(l.timezone,'|',c.time_format,'|',l.games_per_week,'|',l.default_lock_time) FROM leagues l JOIN clubs c ON c.id=l.club_id") == "America/Toronto|24|6|19:30")
+check("every season is in the league", sql("SELECT COUNT(*) FROM seasons WHERE league_id IS NULL") == "0")
+check("every invite is in the league", sql("SELECT COUNT(*) FROM invites WHERE league_id IS NULL") == "0")
+check("every user is a member", sql("SELECT COUNT(*) FROM league_members WHERE status='active'") == str(N_USERS))
+check("no picks lost", sql("SELECT COUNT(*) FROM picks") == str(N_PICKS))
+sql("INSERT INTO invites (code,max_uses) VALUES ('e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0',1)")
+sql("INSERT INTO users (email,name,password_hash) VALUES ('late@example.com','Late Joiner','x')")
+rc, out = migrate("--apply"); check("running again picks up rows created in between and adds no duplicates", rc == 0 and sql("SELECT COUNT(*) FROM clubs") == "1" and sql("SELECT COUNT(*) FROM leagues") == "1" and sql("SELECT COUNT(*) FROM invites WHERE league_id IS NULL") == "0" and sql("SELECT COUNT(*) FROM league_members") == str(N_USERS + 1), out)
+
+print("step 3: finish")
+rc, out = migrate("--finish"); check("dry run changes nothing", rc == 0 and sql("SELECT IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='seasons' AND COLUMN_NAME='league_id'") == "YES", out)
+rc, out = migrate("--finish", "--apply"); check("finish applies", rc == 0 and "Step 3 done" in out, out)
+check("league_id is now required", sql("SELECT IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='seasons' AND COLUMN_NAME='league_id'") == "NO")
+check("a season cannot be created without a league", sql_fails("INSERT INTO seasons (name) VALUES ('nope')"))
+check("season names are unique inside a league", sql_fails("INSERT INTO seasons (league_id,name) SELECT id,'2026-27' FROM leagues WHERE slug='metro'"))
+METRO = sql("SELECT id FROM leagues WHERE slug='metro'")
+sql("INSERT INTO clubs (name,slug) VALUES ('Other','other')"); OTHER = sql("SELECT id FROM clubs WHERE slug='other'")
+sql(f"INSERT INTO leagues (club_id,name,slug) VALUES ({OTHER},'Other League','o')"); OL = sql("SELECT id FROM leagues WHERE slug='o'")
+check("the same season name is fine in another league", not sql_fails(f"INSERT INTO seasons (league_id,name) VALUES ({OL},'2026-27')"))
+sql(f"DELETE FROM clubs WHERE id={OTHER}")
+rc, out = migrate("--finish", "--apply"); check("finish can be run again", rc == 0, out)
+rc, out = migrate("--status"); check("status report works", rc == 0 and "St. Paul Curling Club / Metro League" in out, out)
+check("a second dry run of step 2 reports nothing new", "created club" not in migrate()[1])
+
+print("the new app on the migrated database")
+shutil.copytree(os.path.join(APP, "public"), os.path.join(work, "app/public")); shutil.copytree(os.path.join(APP, "src"), os.path.join(work, "app/src")); os.makedirs(os.path.join(work, "app/config"))
+shutil.copy(cfg, os.path.join(work, "app/config/config.php"))
+srv = subprocess.Popen(["php", "-S", f"127.0.0.1:{PORT}"], cwd=os.path.join(work, "app/public"), env={**os.environ, "PHP_CLI_SERVER_WORKERS": "4"}, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+BASE = f"http://127.0.0.1:{PORT}"
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k): return None
+jar = http.cookiejar.CookieJar(); op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar), NoRedirect)
+def req(path, data=None):
+    body = urllib.parse.urlencode(data).encode() if data is not None else None
+    try: r = op.open(urllib.request.Request(BASE + path, data=body), timeout=20)
+    except urllib.error.HTTPError as e: r = e
+    return (r.status if hasattr(r, "status") else r.code), r.read().decode("utf8", "replace")
+try:
+    for _ in range(40):
+        try: req("/login.php"); break
+        except Exception: time.sleep(0.25)
+    tok = re.search(r'name="_csrf" value="([0-9a-f]+)"', req("/login.php")[1]).group(1)
+    s, _ = req("/login.php", {"_csrf": tok, "email": "dana@example.com", "password": "testpass123"})
+    check("an existing member signs in as before", s == 302)
+    s, html = req("/index.php")
+    check("the header shows the club, and there is no switcher with one league", s == 200 and "St. Paul Curling Club" in html and "Metro League" in html and "league-switch" not in html)
+    check("this week's games and the member's picks are there", "Anderson" in html and "Bergman" in html)
+    check("their time zone and 24-hour clock are used", re.search(r"Open until [A-Za-z]{3} [A-Za-z]{3} \d+, \d\d:\d\d ET", html) is not None, re.findall(r"Open until[^<]*", html))
+    check("footer says Curl Pick", "Curl Pick" in html)
+    for p in ["/results.php", "/leaderboard.php", "/standings.php"]:
+        s, html = req(p); check(f"{p} loads with the same people and teams", s == 200 and not re.search(r"(Warning|Notice|Fatal error)", html) and ("Dana Curler" in html or "Anderson" in html), s)
+    s, html = req("/leaderboard.php"); check("the leaderboard lists every member", "Sam Sweep" in html and "Dana Curler" in html)
+    s, html = req("/results.php?season=" + sql("SELECT id FROM seasons WHERE name='2025-26'"))
+    check("the older season is still viewable", s == 200 and "2025-26" in html)
+finally:
+    srv.terminate()
+    err = srv.stderr.read().decode() if srv.stderr else ""
+    if re.search(r"PHP (Warning|Notice|Fatal|Deprecated)", err): FAIL += 1; print("  FAIL  PHP warnings in server log:\n" + err[:600])
+    admin_sql(f"DROP DATABASE IF EXISTS {DB};"); shutil.rmtree(work, ignore_errors=True)
+print(f"\n{PASS} passed, {FAIL} failed")
+sys.exit(1 if FAIL else 0)

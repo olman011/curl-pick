@@ -17,7 +17,7 @@ if (is_post()) {
     if ($action === 'add') {
         $number = post_int('week_number');
         $date = trim((string)($_POST['game_date'] ?? ''));
-        $lockTime = trim((string)($_POST['lock_time'] ?? (string)config('app.default_lock_time')));
+        $lockTime = trim((string)($_POST['lock_time'] ?? league_default_lock_time()));
         if (!$number || $date === '') {
             flash('Week number and date are required.', 'error');
         } elseif (db_one('SELECT id FROM weeks WHERE season_id = ? AND week_number = ?', [$season['id'], $number])) {
@@ -68,7 +68,7 @@ layout_header('Schedule');
       <input type="date" name="game_date" required>
     </label>
     <label class="field">Picks lock at
-      <input type="time" name="lock_time" value="<?= h((string)config('app.default_lock_time')) ?>" required>
+      <input type="time" name="lock_time" value="<?= h(league_default_lock_time()) ?>" required>
       <span class="muted"><?= h(tz_abbrev(new DateTimeImmutable('now', league_timezone()))) ?></span>
     </label>
   </div>

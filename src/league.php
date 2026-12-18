@@ -1,21 +1,26 @@
 <?php
 declare(strict_types=1);
 
+/*
+ * Everything below works inside the CURRENT league (see src/access.php). A season, week, team or game id
+ * that belongs to another league is simply "not found", so a guessed or stale id never leaks anything.
+ */
+
 /** Hidden seasons are left out unless asked for (the admin Seasons page asks for them). */
 function seasons_all(bool $includeHidden = false): array
 {
-    $where = $includeHidden ? '' : 'WHERE is_hidden = 0';
-    return db_all("SELECT * FROM seasons $where ORDER BY created_at DESC, id DESC");
+    $hidden = $includeHidden ? '' : 'AND is_hidden = 0';
+    return db_all("SELECT * FROM seasons WHERE league_id = ? $hidden ORDER BY created_at DESC, id DESC", [current_league_id()]);
 }
 
 function season_find(int $id): ?array
 {
-    return db_one('SELECT * FROM seasons WHERE id = ?', [$id]);
+    return db_one('SELECT * FROM seasons WHERE id = ? AND league_id = ?', [$id, current_league_id()]);
 }
 
-function season_active(): ?array
+function season_active(?int $leagueId = null): ?array
 {
-    return db_one('SELECT * FROM seasons WHERE is_active = 1 LIMIT 1');
+    return db_one('SELECT * FROM seasons WHERE is_active = 1 AND league_id = ? LIMIT 1', [$leagueId ?? current_league_id()]);
 }
 
 /** Resolves a season for display: the given id if valid, else the active season. */
@@ -26,7 +31,7 @@ function season_resolve(?int $seasonId): ?array
         // A hidden season is only viewable by admins; everyone else gets the active one.
         if ($season && (int)$season['is_hidden'] === 1) {
             $viewer = current_user();
-            if (!$viewer || (int)$viewer['is_admin'] !== 1) {
+            if (!$viewer || !can_admin_league($viewer, current_league_id())) {
                 return season_active();
             }
         }
@@ -35,13 +40,18 @@ function season_resolve(?int $seasonId): ?array
     return season_active();
 }
 
-/** Makes the given season the only active one. Everything else is deactivated. */
+/** Makes the given season the only active one in its league. The league's other seasons are deactivated. */
 function season_activate(int $id): void
 {
+    $season = season_find($id);          // must belong to the current league
+    if (!$season) {
+        throw new RuntimeException('Season not found in this league.');
+    }
     $pdo = db();
     $pdo->beginTransaction();
     try {
-        db_run('UPDATE seasons SET is_active = 0');
+        // Only this league's seasons: another league's active season is untouched.
+        db_run('UPDATE seasons SET is_active = 0 WHERE league_id = ?', [(int)$season['league_id']]);
         // The active season can never be hidden, so activating also unhides.
         db_run('UPDATE seasons SET is_active = 1, is_hidden = 0 WHERE id = ?', [$id]);
         $pdo->commit();
@@ -60,6 +70,9 @@ function season_latest_week(int $seasonId): ?array
 function teams_all(bool $activeOnly = false, ?int $seasonId = null): array
 {
     $seasonId ??= (int)(season_active()['id'] ?? 0);
+    if (!season_find($seasonId)) {
+        return [];
+    }
     $sql = 'SELECT * FROM teams WHERE season_id = ?';
     if ($activeOnly) {
         $sql .= ' AND is_active = 1';
@@ -70,6 +83,9 @@ function teams_all(bool $activeOnly = false, ?int $seasonId = null): array
 function weeks_all(bool $publishedOnly = false, ?int $seasonId = null): array
 {
     $seasonId ??= (int)(season_active()['id'] ?? 0);
+    if (!season_find($seasonId)) {
+        return [];
+    }
     $sql = 'SELECT * FROM weeks WHERE season_id = ?';
     if ($publishedOnly) {
         $sql .= ' AND is_published = 1';
@@ -79,7 +95,10 @@ function weeks_all(bool $publishedOnly = false, ?int $seasonId = null): array
 
 function week_find(int $id): ?array
 {
-    return db_one('SELECT * FROM weeks WHERE id = ?', [$id]);
+    return db_one(
+        'SELECT w.* FROM weeks w JOIN seasons s ON s.id = w.season_id WHERE w.id = ? AND s.league_id = ?',
+        [$id, current_league_id()]
+    );
 }
 
 /** The week members should be looking at: the next one still open, else the most recent. Active season only. */
@@ -109,6 +128,9 @@ function week_is_locked(array $week): bool
 
 function week_games(int $weekId): array
 {
+    if (!week_find($weekId)) {
+        return [];            // not a week of the current league
+    }
     return db_all(
         'SELECT g.*, ht.name AS home_name, at.name AS away_name
          FROM games g
@@ -123,6 +145,9 @@ function week_games(int $weekId): array
 /** @return array<int,array{home:int,away:int}> game_id => pick counts for each side */
 function week_pick_counts(int $weekId): array
 {
+    if (!week_find($weekId)) {
+        return [];
+    }
     $rows = db_all(
         'SELECT g.id AS game_id,
                 SUM(p.picked_team_id = g.home_team_id) AS home_count,
@@ -222,6 +247,9 @@ function game_winner_id(array $game): ?int
 
 function weekly_leaderboard(int $weekId): array
 {
+    if (!week_find($weekId)) {
+        return [];
+    }
     return db_all(
         "SELECT u.id, u.name,
                 SUM(CASE WHEN g.status = 'final'
@@ -271,6 +299,9 @@ function fully_decided_weeks(int $seasonId): array
  */
 function perfect_weeks(int $seasonId): array
 {
+    if (!season_find($seasonId)) {
+        return [];
+    }
     $complete = fully_decided_weeks($seasonId);
     if (!$complete) {
         return [];
@@ -330,13 +361,25 @@ function season_leaderboard(?int $seasonId = null): array
         'id'
     );
 
-    $users = db_all('SELECT id, name FROM users WHERE is_active = 1 ORDER BY name');
+    // Who is listed: the league's current members, plus anyone who made picks in this season (a person who
+    // has since left keeps their place in that season's history).
+    $users = db_all(
+        "SELECT u.id, u.name FROM users u
+         WHERE u.is_active = 1
+           AND (EXISTS (SELECT 1 FROM league_members m WHERE m.user_id = u.id AND m.league_id = ? AND m.status = 'active')
+                OR EXISTS (SELECT 1 FROM picks p JOIN games g ON g.id = p.game_id JOIN weeks w ON w.id = g.week_id
+                           WHERE p.user_id = u.id AND w.season_id = ?))
+         ORDER BY u.name",
+        [(int)$season['league_id'], $seasonId]
+    );
     if (!$gradedWeekIds) {
         // No graded weeks yet - everyone starts at zero, nothing to drop.
         return array_map(static fn($u) => ['id' => (int)$u['id'], 'name' => $u['name'], 'correct' => 0, 'weeks_played' => 0], $users);
     }
 
     $placeholders = implode(',', array_fill(0, count($gradedWeekIds), '?'));
+    $userIds = array_map(static fn($u) => (int)$u['id'], $users);
+    $userPlaceholders = $userIds ? implode(',', array_fill(0, count($userIds), '?')) : 'NULL';
     $rows = db_all(
         "SELECT u.id AS user_id, w.id AS week_id,
                 SUM(CASE WHEN p.picked_team_id = IF(g.home_score > g.away_score, g.home_team_id, g.away_team_id)
@@ -345,9 +388,9 @@ function season_leaderboard(?int $seasonId = null): array
          CROSS JOIN weeks w
          JOIN games g ON g.week_id = w.id AND g.status = 'final' AND g.home_score <> g.away_score
          LEFT JOIN picks p ON p.game_id = g.id AND p.user_id = u.id
-         WHERE u.is_active = 1 AND w.id IN ($placeholders)
+         WHERE u.id IN ($userPlaceholders) AND w.id IN ($placeholders)
          GROUP BY u.id, w.id",
-        $gradedWeekIds
+        array_merge($userIds, $gradedWeekIds)
     );
 
     // Per user, the list of correct-pick counts for every graded week (0 for a week
@@ -388,6 +431,9 @@ function season_leaderboard(?int $seasonId = null): array
  */
 function team_win_streaks(int $seasonId): array
 {
+    if (!season_find($seasonId)) {
+        return [];
+    }
     $rows = db_all(
         "SELECT r.team_id, r.win
          FROM weeks w
@@ -421,6 +467,9 @@ function team_win_streaks(int $seasonId): array
 function standings(?int $seasonId = null): array
 {
     $seasonId ??= (int)(season_active()['id'] ?? 0);
+    if (!season_find($seasonId)) {
+        return [];
+    }
     $rows = db_all(
         "SELECT t.id, t.name,
                 COUNT(r.game_id) AS played,

@@ -13,8 +13,50 @@ CREATE TABLE users (
   UNIQUE KEY uq_users_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- A club (e.g. St. Paul Curling Club) owns leagues. Admin roles for clubs arrive in Phase 3.
+CREATE TABLE clubs (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  slug VARCHAR(60) NOT NULL,
+  status ENUM('active','disabled') NOT NULL DEFAULT 'active',
+  league_cap INT UNSIGNED NOT NULL DEFAULT 10,
+  default_timezone VARCHAR(64) NOT NULL DEFAULT 'America/Chicago',
+  time_format ENUM('12','24') NOT NULL DEFAULT '12',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_clubs_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- A league is one recurring pick'em contest: its own members, seasons and time zone.
+CREATE TABLE leagues (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  club_id INT UNSIGNED NOT NULL,
+  name VARCHAR(120) NOT NULL,
+  slug VARCHAR(60) NOT NULL,
+  timezone VARCHAR(64) NOT NULL DEFAULT 'America/Chicago',
+  status ENUM('active','archived') NOT NULL DEFAULT 'active',
+  games_per_week TINYINT UNSIGNED NOT NULL DEFAULT 8,
+  default_lock_time CHAR(5) NOT NULL DEFAULT '20:45',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_leagues_club_slug (club_id, slug),
+  CONSTRAINT fk_leagues_club FOREIGN KEY (club_id) REFERENCES clubs(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Who plays in which league. One account can be in many leagues; one row per pair.
+CREATE TABLE league_members (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  league_id INT UNSIGNED NOT NULL,
+  joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  status ENUM('active','removed') NOT NULL DEFAULT 'active',
+  UNIQUE KEY uq_members_user_league (user_id, league_id),
+  KEY idx_members_league_user (league_id, user_id),
+  CONSTRAINT fk_members_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_members_league FOREIGN KEY (league_id) REFERENCES leagues(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE invites (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  league_id INT UNSIGNED NOT NULL,
   code CHAR(32) NOT NULL,
   label VARCHAR(120) NULL,
   max_uses INT UNSIGNED NOT NULL DEFAULT 1,
@@ -23,6 +65,8 @@ CREATE TABLE invites (
   created_by INT UNSIGNED NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_invites_code (code),
+  KEY idx_invites_league (league_id),
+  CONSTRAINT fk_invites_league FOREIGN KEY (league_id) REFERENCES leagues(id) ON DELETE CASCADE,
   CONSTRAINT fk_invites_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -41,17 +85,20 @@ CREATE TABLE password_resets (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- A season is the unit of play: teams and weeks both belong to exactly one.
--- Exactly one season should have is_active = 1 at a time (enforced in app code,
--- see season_activate() in src/league.php). Picks and the live standings/leaderboard
--- only ever operate on the active season; past seasons remain as a read-only archive.
+-- Each league has exactly one active season at a time (enforced in app code, see
+-- season_activate() in src/league.php). Picks and the live standings/leaderboard only
+-- ever operate on a league's active season; past seasons remain as a read-only archive.
 CREATE TABLE seasons (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  league_id INT UNSIGNED NOT NULL,
   name VARCHAR(80) NOT NULL,
   is_active TINYINT(1) NOT NULL DEFAULT 0,
   drop_weeks TINYINT UNSIGNED NOT NULL DEFAULT 0,
   is_hidden TINYINT(1) NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY uq_seasons_name (name)
+  UNIQUE KEY uq_seasons_league_name (league_id, name),
+  KEY idx_seasons_league_active (league_id, is_active),
+  CONSTRAINT fk_seasons_league FOREIGN KEY (league_id) REFERENCES leagues(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE teams (
@@ -107,7 +154,7 @@ CREATE TABLE picks (
   CONSTRAINT fk_picks_team FOREIGN KEY (picked_team_id) REFERENCES teams(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Settings, scoped: 'platform' (id 0) today; 'club' and 'league' arrive in Phase 2. A lookup walks
+-- Settings, scoped: 'platform' (id 0), 'club' and 'league'. A lookup walks
 -- league -> club -> platform (see src/settings.php). Existing databases: run db/MIGRATION_phase1_settings.sql.
 CREATE TABLE settings (
   scope_type VARCHAR(10) NOT NULL DEFAULT 'platform',
@@ -119,3 +166,8 @@ CREATE TABLE settings (
 
 -- Fresh installs store times in UTC from day one (existing sites switch with bin/migrate_phase1_utc.php).
 INSERT INTO settings (scope_type, scope_id, name, value) VALUES ('platform', 0, 'time_utc', '1');
+
+-- A fresh install starts with one club and league to rename. Existing sites get theirs from
+-- bin/migrate_phase2_leagues.php.
+INSERT INTO clubs (name, slug) VALUES ('My Curling Club', 'my-club');
+INSERT INTO leagues (club_id, name, slug) VALUES (1, 'My League', 'my-league');

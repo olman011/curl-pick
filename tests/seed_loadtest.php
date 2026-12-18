@@ -11,4 +11,8 @@ $hash = password_hash('loadtest-pass', PASSWORD_DEFAULT);
 for ($i = 1; $i <= $n; $i++) {
     db_run('INSERT IGNORE INTO users (name, email, password_hash) VALUES (?, ?, ?)', ["Load Tester $i", "loadtest$i@example.test", $hash]);
 }
+// Everyone joins the first league (the one the demo season lives in).
+db_run(
+    "INSERT IGNORE INTO league_members (user_id, league_id) SELECT id, (SELECT MIN(id) FROM leagues) FROM users WHERE email LIKE 'loadtest%@example.test'"
+);
 echo "Seeded $n load-test members in $name.\n";
