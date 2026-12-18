@@ -5,15 +5,6 @@ require APP_ROOT . '/src/layout.php';
 
 require_admin();
 
-// Common zones first (the ones clubs are likely to need), then everything else.
-$common = [
-    'America/Chicago' => 'Central (Chicago, Winnipeg)', 'America/New_York' => 'Eastern (New York)',
-    'America/Toronto' => 'Eastern (Toronto)', 'America/Denver' => 'Mountain (Denver)',
-    'America/Edmonton' => 'Mountain (Edmonton)', 'America/Phoenix' => 'Arizona (no daylight time)',
-    'America/Regina' => 'Saskatchewan (no daylight time)', 'America/Los_Angeles' => 'Pacific (Los Angeles)',
-    'America/Vancouver' => 'Pacific (Vancouver)', 'America/Anchorage' => 'Alaska',
-    'America/Halifax' => 'Atlantic (Halifax)', 'America/St_Johns' => 'Newfoundland (UTC-3:30)',
-];
 $utc = time_is_utc();
 
 if (is_post()) {
@@ -56,15 +47,7 @@ layout_header('Settings');
   <?= csrf_field() ?>
   <label class="field">League time zone
     <select name="timezone" <?= $utc ? '' : 'disabled' ?>>
-      <?php foreach ($common as $id => $label): ?>
-        <option value="<?= h($id) ?>" <?= $id === $current ? 'selected' : '' ?>><?= h($label) ?> &mdash; <?= h($id) ?></option>
-      <?php endforeach; ?>
-      <?php if (!isset($common[$current])): ?><option value="<?= h($current) ?>" selected><?= h($current) ?></option><?php endif; ?>
-      <optgroup label="All other zones">
-        <?php foreach (DateTimeZone::listIdentifiers() as $id): if (isset($common[$id]) || $id === $current) continue; ?>
-          <option value="<?= h($id) ?>"><?= h($id) ?></option>
-        <?php endforeach; ?>
-      </optgroup>
+      <?= timezone_options_html($current) ?>
     </select>
   </label>
   <p class="muted">Admins enter pick-lock times in this zone, and every page names it. Changing it does not move any

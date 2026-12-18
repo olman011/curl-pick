@@ -123,7 +123,9 @@ layout_header('Clubs & leagues');
   <?= csrf_field() ?>
   <input type="hidden" name="action" value="club">
   <label class="field">Club name <input type="text" name="name" required></label>
-  <label class="field">Default time zone <input type="text" name="timezone" value="America/Chicago" required></label>
+  <label class="field">Default time zone
+    <select name="timezone"><?= timezone_options_html('America/Chicago') ?></select>
+  </label>
   <label class="field">League limit <input type="number" name="league_cap" min="1" max="100" value="10"></label>
   <button type="submit">Create club</button>
 </form>

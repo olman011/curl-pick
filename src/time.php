@@ -42,6 +42,39 @@ function tz_is_valid(string $name): bool
     return $name !== '' && in_array($name, DateTimeZone::listIdentifiers(), true);
 }
 
+/** Zones clubs are most likely to need, shown first in every zone dropdown. */
+function common_timezones(): array
+{
+    return [
+        'America/Chicago' => 'Central (Chicago, Winnipeg)', 'America/New_York' => 'Eastern (New York)',
+        'America/Toronto' => 'Eastern (Toronto)', 'America/Denver' => 'Mountain (Denver)',
+        'America/Edmonton' => 'Mountain (Edmonton)', 'America/Phoenix' => 'Arizona (no daylight time)',
+        'America/Regina' => 'Saskatchewan (no daylight time)', 'America/Los_Angeles' => 'Pacific (Los Angeles)',
+        'America/Vancouver' => 'Pacific (Vancouver)', 'America/Anchorage' => 'Alaska',
+        'America/Halifax' => 'Atlantic (Halifax)', 'America/St_Johns' => 'Newfoundland (UTC-3:30)',
+    ];
+}
+
+/** The <option> list for a time zone dropdown: common zones first, then every other zone. */
+function timezone_options_html(string $selected): string
+{
+    $common = common_timezones();
+    $out = '';
+    foreach ($common as $id => $label) {
+        $out .= '<option value="' . h($id) . '"' . ($id === $selected ? ' selected' : '') . '>' . h($label) . ' &mdash; ' . h($id) . '</option>';
+    }
+    if ($selected !== '' && !isset($common[$selected])) {
+        $out .= '<option value="' . h($selected) . '" selected>' . h($selected) . '</option>';
+    }
+    $out .= '<optgroup label="All other zones">';
+    foreach (DateTimeZone::listIdentifiers() as $id) {
+        if (!isset($common[$id]) && $id !== $selected) {
+            $out .= '<option value="' . h($id) . '">' . h($id) . '</option>';
+        }
+    }
+    return $out . '</optgroup>';
+}
+
 /** The IANA zone name members see: the current league's own zone; the platform value when there is no league (signed out, scripts). */
 function league_timezone_name(): string
 {

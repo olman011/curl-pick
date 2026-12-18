@@ -216,7 +216,7 @@ button:active, .btn:active { background: var(--navy-soft); }
 .foot { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16px 28px; }
 
 /* League switcher (shown only to people in more than one league) and the single-league label */
-.league-switch, .league-label { max-width: 720px; margin: .5rem auto 0; padding: 0 1rem; font-size: .9rem; }
-.league-switch label { display: flex; gap: .5rem; align-items: center; }
-.league-switch select { flex: 1; min-width: 0; }
+.league-switch, .league-label { max-width: 720px; margin: .6rem auto .7rem; padding: 0 1rem; font-size: .9rem; }
+.league-switch label { display: flex; gap: .5rem; align-items: center; margin: 0; font-weight: 600; }
+.league-switch select { flex: 1; min-width: 0; margin-top: 0; padding: 7px 10px; font-size: 15px; }
 .league-label { color: var(--muted, #667); }
