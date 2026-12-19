@@ -12,6 +12,10 @@ if (!$season) {
 }
 
 if (is_post()) {
+    if ($season && season_is_closed($season)) {
+        flash('This season is closed, so its results are frozen. Reopen it on the Seasons page to make changes.', 'error');
+        redirect('/admin/seasons.php');
+    }
     csrf_check();
     $action = (string)($_POST['action'] ?? '');
     if ($action === 'add') {

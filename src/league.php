@@ -61,6 +61,131 @@ function season_activate(int $id): void
     }
 }
 
+/** A closed season is frozen: its final results live in season_results, and its scores can no longer change. */
+function season_is_closed(array $season): bool
+{
+    return !empty($season['closed_at']);
+}
+
+/** Games of a season that have no final score yet (a postponed or unplayed game). */
+function season_unscored_games(int $seasonId): int
+{
+    return (int)db_value(
+        "SELECT COUNT(*) FROM games g JOIN weeks w ON w.id = g.week_id
+         WHERE w.season_id = ? AND (g.status <> 'final' OR g.home_score IS NULL OR g.away_score IS NULL)",
+        [$seasonId]
+    );
+}
+
+/**
+ * Freeze a season's final leaderboard and team standings. Returns null on success, or a message saying why not.
+ * Written in one transaction; the leaderboard is calculated from the live picks one last time, then stored.
+ */
+function season_close(int $seasonId, ?int $actorId, bool $force = false): ?string
+{
+    $season = season_find($seasonId);
+    if (!$season) {
+        return 'Season not found in this league.';
+    }
+    if (season_is_closed($season)) {
+        return 'This season is already closed.';
+    }
+    $unscored = season_unscored_games($seasonId);
+    if ($unscored > 0 && !$force) {
+        return "$unscored game(s) in this season have no final score yet. Score them, or tick \"close anyway\".";
+    }
+    $board = season_leaderboard($seasonId);         // live calculation: closed_at is still empty
+    $teams = standings($seasonId);
+    $perfect = [];
+    foreach (perfect_weeks($seasonId) as $userIds) {
+        foreach ($userIds as $uid) {
+            $perfect[$uid] = ($perfect[$uid] ?? 0) + 1;
+        }
+    }
+    $medalsOn = season_medals_unlocked($seasonId);
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        db_run('DELETE FROM season_results WHERE season_id = ?', [$seasonId]);
+        db_run('DELETE FROM season_team_results WHERE season_id = ?', [$seasonId]);
+        $pos = 0; $tier = 0; $rank = 0; $prev = null;
+        foreach ($board as $row) {
+            $pos++;
+            if ($row['correct'] !== $prev) {
+                $rank = $pos;
+                $tier++;
+            }
+            $prev = $row['correct'];
+            db_run(
+                'INSERT INTO season_results (season_id, user_id, member_name, position, rank_no, correct, weeks_counted, perfect_weeks, medal)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [$seasonId, (int)$row['id'], (string)$row['name'], $pos, $rank, (int)$row['correct'], (int)$row['weeks_played'],
+                 $perfect[(int)$row['id']] ?? 0, ($medalsOn && $tier <= 3) ? $tier : 0]
+            );
+        }
+        $pos = 0;
+        foreach ($teams as $t) {
+            $pos++;
+            db_run(
+                'INSERT INTO season_team_results (season_id, team_name, position, played, wins, losses) VALUES (?, ?, ?, ?, ?, ?)',
+                [$seasonId, (string)$t['name'], $pos, (int)$t['played'], (int)$t['wins'], (int)$t['losses']]
+            );
+        }
+        db_run('UPDATE seasons SET closed_at = UTC_TIMESTAMP(), closed_by = ? WHERE id = ?', [$actorId, $seasonId]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+    return null;
+}
+
+/** Undo a close: the frozen results are deleted and the season is live again (recalculated from picks). */
+function season_reopen(int $seasonId): bool
+{
+    $season = season_find($seasonId);
+    if (!$season || !season_is_closed($season)) {
+        return false;
+    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        db_run('DELETE FROM season_results WHERE season_id = ?', [$seasonId]);
+        db_run('DELETE FROM season_team_results WHERE season_id = ?', [$seasonId]);
+        db_run('UPDATE seasons SET closed_at = NULL, closed_by = NULL WHERE id = ?', [$seasonId]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+    return true;
+}
+
+/** The frozen leaderboard of a closed season, in the same shape the live one has. */
+function season_leaderboard_frozen(int $seasonId): array
+{
+    $rows = db_all('SELECT * FROM season_results WHERE season_id = ? ORDER BY position', [$seasonId]);
+    return array_map(static fn($r) => [
+        'id' => (int)($r['user_id'] ?? 0),
+        'name' => $r['user_id'] === null ? 'Former member' : $r['member_name'],
+        'correct' => (int)$r['correct'],
+        'weeks_played' => (int)$r['weeks_counted'],
+        'perfect_weeks' => (int)$r['perfect_weeks'],
+        'medal' => (int)$r['medal'],
+        'rank_no' => (int)$r['rank_no'],
+    ], $rows);
+}
+
+function standings_frozen(int $seasonId): array
+{
+    $rows = db_all('SELECT * FROM season_team_results WHERE season_id = ? ORDER BY position', [$seasonId]);
+    return array_map(static function ($r) {
+        $played = (int)$r['played'];
+        return ['id' => 0, 'name' => $r['team_name'], 'played' => $played, 'wins' => (int)$r['wins'], 'losses' => (int)$r['losses'],
+                'win_pct' => $played > 0 ? (int)$r['wins'] / $played : 0.0];
+    }, $rows);
+}
+
 /** Most recent week in a season, for archive views that have no "current" concept. */
 function season_latest_week(int $seasonId): ?array
 {
@@ -350,6 +475,9 @@ function season_leaderboard(?int $seasonId = null): array
         return [];
     }
     $seasonId = (int)$season['id'];
+    if (season_is_closed($season)) {
+        return season_leaderboard_frozen($seasonId);
+    }
     $dropWeeks = (int)$season['drop_weeks'];
 
     $gradedWeekIds = array_column(
@@ -467,8 +595,12 @@ function team_win_streaks(int $seasonId): array
 function standings(?int $seasonId = null): array
 {
     $seasonId ??= (int)(season_active()['id'] ?? 0);
-    if (!season_find($seasonId)) {
+    $season = season_find($seasonId);
+    if (!$season) {
         return [];
+    }
+    if (season_is_closed($season)) {
+        return standings_frozen($seasonId);
     }
     $rows = db_all(
         "SELECT t.id, t.name,

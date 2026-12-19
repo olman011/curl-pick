@@ -17,6 +17,10 @@ if ($week && (!$activeSeason || (int)$week['season_id'] !== (int)$activeSeason['
 
 if (is_post()) {
     csrf_check();
+    if ($activeSeason && season_is_closed($activeSeason)) {
+        flash('This season is closed.', 'error');
+        redirect('/index.php');
+    }
     if (!$week) {
         redirect('/index.php');
     }

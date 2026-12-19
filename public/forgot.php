@@ -24,6 +24,9 @@ if (is_post()) {
             );
             if ($result['ok']) {
                 db_run('UPDATE password_resets SET issued_at = NOW() WHERE token_hash = ?', [hash('sha256', $token)]);
+            } else {
+                // Leave a trace in the web server's error log (never the link or the password).
+                error_log('Password reset email failed: ' . (string)($result['error'] ?? 'unknown error'));
             }
             // If sending failed, the row from create_password_reset() above is left
             // unissued, so it still shows up for the admin to send manually.

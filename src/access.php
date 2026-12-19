@@ -141,11 +141,12 @@ function permission_levels(): array
 {
     return [
         'club.create' => 'platform', 'club.disable' => 'platform', 'club.set_cap' => 'platform',
+        'club.delete' => 'platform', 'league.delete' => 'platform',
         'admin.appoint_platform' => 'platform', 'admin.appoint_club' => 'platform', 'site.theme' => 'platform',
         'league.create' => 'club', 'league.archive' => 'club', 'admin.appoint_league' => 'club',
-        'club.settings' => 'club', 'club.brand' => 'club',
+        'club.settings' => 'club', 'club.brand' => 'club', 'season.reopen' => 'club',
         'league.manage' => 'league', 'members.manage' => 'league', 'email.view' => 'league',
-        'league.theme' => 'league', 'audit.view' => 'league', 'admin.revoke' => 'league',
+        'league.theme' => 'league', 'season.close' => 'league', 'season.export' => 'league', 'audit.view' => 'league', 'admin.revoke' => 'league',
     ];
 }
 

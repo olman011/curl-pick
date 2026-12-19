@@ -38,6 +38,12 @@ Source for entries 1-12: the Multi-Club Platform Scoping Document, section 2, ap
 | 31 | `users.is_admin` stays as a mirror of "holds any role" for one release, so rolling back the code needs no data change | Rollback aid from the scoping document. | Approved |
 | 32 | The site-wide theme is platform-admin only until Phase 5 brings per-club and per-league themes. Clock style (per club) needs a club role | A theme change affects everyone. | Approved |
 | 33 | Migration (`bin/migrate_phase3_roles.php`): `--platform-admin=EMAIL` becomes platform admin and club admin of every club; other admins become league admins of the leagues they belong to; admins in no league are reported, not guessed | Section 13 of the scoping document. Safe to re-run. | Approved |
+| 34 | Closing a season freezes its final leaderboard and team standings into `season_results` and `season_team_results`; archive views read the frozen rows, so they survive pick trimming. A closed season's scores, teams, weeks and picks cannot change until a club admin reopens it | Phase 4 acceptance: the closed leaderboard survives pick trimming. Reopening deletes the snapshot and goes back to live calculation. | Approved |
+| 35 | A deleted account keeps its rows in the snapshot (`user_id` becomes empty) and shows as "Former member"; a member who only left keeps their name | Section 7 of the scoping document. | Approved |
+| 36 | A league can be archived only when every one of its seasons is closed. Permanent deletion is platform-only, only for archived leagues (and disabled clubs with no active leagues), and needs the name typed; it is audited before it happens and removes the league's roles and settings | Archive is reversible, delete is not. | Approved |
+| 37 | A disabled club shuts all its leagues' members out; its admins cannot add leagues. Only a platform admin disables or enables a club | Section 5 matrix. | Approved |
+| 38 | The first admin of a club is invited by email: a single-use link (7 days, only the token hash is stored) that creates the account for that address and grants the club role. It is shown to the platform admin once and emailed if mail is set up | Section 7: "first club admin (invited by email)". | Approved |
+| 39 | Season results and picks can be downloaded as CSV by the league's admins (names only, no emails); each download is audited | Section 7: export before the trim. | Approved |
 
 ## How to add an entry
 Date, what was decided, why, and what it changes. Two or three lines is plenty.

@@ -95,6 +95,25 @@ n = sql("SELECT COUNT(*) FROM admin_roles")
 rc, out = migrate3("--platform-admin=boss@example.com", "--apply"); check("running it again adds nothing", rc == 0 and sql("SELECT COUNT(*) FROM admin_roles") == n, out)
 rc, out = migrate3("--status"); check("status lists the roles", rc == 0 and "boss@example.com" in out, out)
 
+print("phase 4: archives")
+def migrate4(*flags, config=None):
+    r = subprocess.run(["php", "bin/migrate_phase4_archives.php", *flags, f"--config={config or cfg}"], cwd=APP, capture_output=True, text=True)
+    return r.returncode, r.stdout + r.stderr
+has4 = lambda: sql("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('season_results','season_team_results','club_admin_invites')")
+rc, out = migrate4(); check("phase 4 dry run changes nothing", rc == 0 and has4() == "0" and "DRY RUN" in out, out)
+rc, out = migrate4("--apply"); check("phase 4 applies", rc == 0 and has4() == "3" and sql("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='seasons' AND COLUMN_NAME='closed_at'") == "1", out)
+rc, out = migrate4("--apply"); check("and is safe to run again", rc == 0 and "would" not in out and "doing" not in out, out)
+rc, out = migrate4("--status"); check("status works", rc == 0 and "closed seasons: 0" in out, out)
+check("existing seasons are open", sql("SELECT COUNT(*) FROM seasons WHERE closed_at IS NOT NULL") == "0")
+# the same script on a database built from the frozen Phase 3 schema
+admin_sql(f"DROP DATABASE IF EXISTS {DB}p3; CREATE DATABASE {DB}p3 CHARACTER SET utf8mb4; GRANT ALL ON {DB}p3.* TO '{DBUSER}'@'127.0.0.1'; GRANT ALL ON {DB}p3.* TO '{DBUSER}'@'localhost';")
+admin_sql(f"SOURCE {HERE}/fixtures/schema_phase3.sql", DB + "p3")
+cfg3 = os.path.join(work, "config_p3.php")
+open(cfg3, "w").write(open(cfg).read().replace(f"'name'=>'{DB}'", f"'name'=>'{DB}p3'"))
+rc, out = migrate4("--apply", config=cfg3)
+check("it also upgrades a database built from the Phase 3 schema", rc == 0 and admin_sql("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('season_results','season_team_results','club_admin_invites')", DB + "p3") == "3", out)
+admin_sql(f"DROP DATABASE IF EXISTS {DB}p3")
+
 print("the new app on the migrated database")
 shutil.copytree(os.path.join(APP, "public"), os.path.join(work, "app/public")); shutil.copytree(os.path.join(APP, "src"), os.path.join(work, "app/src")); os.makedirs(os.path.join(work, "app/config"))
 shutil.copy(cfg, os.path.join(work, "app/config/config.php"))

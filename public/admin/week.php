@@ -23,6 +23,10 @@ $teams = teams_all(true);
 $allowedTeams = array_flip(array_map(static fn($t) => (int)$t['id'], $teams));
 
 if (is_post()) {
+    if ($season && season_is_closed($season)) {
+        flash('This season is closed, so its results are frozen. Reopen it on the Seasons page to make changes.', 'error');
+        redirect('/admin/seasons.php');
+    }
     csrf_check();
     $action = (string)($_POST['action'] ?? '');
 

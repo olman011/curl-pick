@@ -130,6 +130,8 @@ CREATE TABLE seasons (
   is_active TINYINT(1) NOT NULL DEFAULT 0,
   drop_weeks TINYINT UNSIGNED NOT NULL DEFAULT 0,
   is_hidden TINYINT(1) NOT NULL DEFAULT 0,
+  closed_at DATETIME NULL DEFAULT NULL,
+  closed_by INT UNSIGNED NULL DEFAULT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_seasons_league_name (league_id, name),
   KEY idx_seasons_league_active (league_id, is_active),
@@ -187,6 +189,53 @@ CREATE TABLE picks (
   CONSTRAINT fk_picks_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT fk_picks_game FOREIGN KEY (game_id) REFERENCES games(id) ON DELETE CASCADE,
   CONSTRAINT fk_picks_team FOREIGN KEY (picked_team_id) REFERENCES teams(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Phase 4: the permanent record of a closed season. Written when a season is closed; read instead of the picks,
+-- so it survives the pick trimming. A deleted account keeps its row (user_id becomes NULL: "Former member").
+CREATE TABLE season_results (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  season_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NULL,
+  member_name VARCHAR(120) NOT NULL,
+  position INT UNSIGNED NOT NULL,
+  rank_no INT UNSIGNED NOT NULL,
+  correct INT UNSIGNED NOT NULL DEFAULT 0,
+  weeks_counted INT UNSIGNED NOT NULL DEFAULT 0,
+  perfect_weeks INT UNSIGNED NOT NULL DEFAULT 0,
+  medal TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  KEY idx_results_season (season_id, position),
+  CONSTRAINT fk_results_season FOREIGN KEY (season_id) REFERENCES seasons(id) ON DELETE CASCADE,
+  CONSTRAINT fk_results_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE season_team_results (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  season_id INT UNSIGNED NOT NULL,
+  team_name VARCHAR(120) NOT NULL,
+  position INT UNSIGNED NOT NULL,
+  played INT UNSIGNED NOT NULL DEFAULT 0,
+  wins INT UNSIGNED NOT NULL DEFAULT 0,
+  losses INT UNSIGNED NOT NULL DEFAULT 0,
+  KEY idx_team_results_season (season_id, position),
+  CONSTRAINT fk_team_results_season FOREIGN KEY (season_id) REFERENCES seasons(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Phase 4: a platform admin invites the first admin of a club by email. The link carries a random token
+-- (only its hash is stored); claiming it creates the account if needed and grants the club role.
+CREATE TABLE club_admin_invites (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  club_id INT UNSIGNED NOT NULL,
+  email VARCHAR(190) NOT NULL,
+  token_hash CHAR(64) NOT NULL,
+  created_by INT UNSIGNED NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at DATETIME NOT NULL,
+  used_at DATETIME NULL,
+  UNIQUE KEY uq_cai_token (token_hash),
+  KEY idx_cai_club (club_id),
+  CONSTRAINT fk_cai_club FOREIGN KEY (club_id) REFERENCES clubs(id) ON DELETE CASCADE,
+  CONSTRAINT fk_cai_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Settings, scoped: 'platform' (id 0), 'club' and 'league'. A lookup walks

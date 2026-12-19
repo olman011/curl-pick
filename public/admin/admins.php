@@ -77,6 +77,19 @@ if (is_post()) {
         $target = db_one('SELECT id, name FROM users WHERE email = ? AND is_active = 1', [$email]);
         if (!can($admin, $role === 'club' ? 'admin.appoint_club' : 'admin.appoint_platform', $node) || ($role === 'club' && !club_find($clubId))) {
             flash('You cannot appoint that role.', 'error');
+        } elseif (!$target && $role === 'club' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            // No account yet: make a single-use link that creates the account and grants the role.
+            $token = bin2hex(random_bytes(24));
+            db_run('UPDATE club_admin_invites SET used_at = UTC_TIMESTAMP() WHERE club_id = ? AND email = ? AND used_at IS NULL', [$clubId, $email]);
+            db_run('INSERT INTO club_admin_invites (club_id, email, token_hash, created_by, expires_at) VALUES (?, ?, ?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 DAY))',
+                   [$clubId, $email, hash('sha256', $token), $adminId]);
+            $url = base_url('/claim.php?token=' . $token);
+            $club = club_find($clubId);
+            $sent = send_mail($email, '', 'You are invited to run ' . $club['name'] . ' on ' . platform_name(),
+                "You have been invited to be the admin of " . $club['name'] . " on " . platform_name() . ".\n\nOpen this link to create your account and accept (valid for 7 days):\n$url\n");
+            audit('club.admin_invite', 'club', $clubId, 'club', $clubId, ['emailed' => !empty($sent['ok'])]);
+            $_SESSION['claim_link'] = ['url' => $url, 'email' => $email, 'club' => $club['name'], 'emailed' => !empty($sent['ok'])];
+            flash('Invitation created for ' . $email . '.');
         } elseif (!$target) {
             flash('No active account has that email address. They need to sign up first.', 'error');
         } elseif (grant_role((int)$target['id'], $role, $clubId, $adminId)) {
@@ -134,8 +147,17 @@ function revoke_form(array $holder, string $role, int $scopeId, array $admin): v
 }
 
 layout_header('Admins & roles');
+$claim = $_SESSION['claim_link'] ?? null;
+unset($_SESSION['claim_link']);
 ?>
 <h1>Admins &amp; roles</h1>
+<?php if ($claim): ?>
+  <div class="card">
+    <strong>Invitation for <?= h($claim['email']) ?> to administer <?= h($claim['club']) ?></strong>
+    <p class="muted"><?= $claim['emailed'] ? 'We emailed this link to them.' : 'Email is not set up, so send them this link yourself.' ?> It works once, for 7 days, and is shown only now:</p>
+    <p><input type="text" readonly value="<?= h($claim['url']) ?>" style="width:100%" onclick="this.select()"></p>
+  </div>
+<?php endif; ?>
 <p class="sub">Platform admins appoint club admins. Club admins appoint league admins for the leagues in their club. League admins cannot appoint anyone. A role covers its own club or league and everything below it.</p>
 
 <?php if ($isPlatform): ?>

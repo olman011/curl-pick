@@ -40,6 +40,8 @@ echo "== isolation tests (two clubs, several leagues)"
 TEST_BASE="http://127.0.0.1:$PORT" TEST_MYSQL="$MYSQL_ADMIN" TEST_DB="$DB" python3 -I "$HERE/isolation.py" || RC=1
 echo "== role tests (platform, club and league admins; delegation; email visibility; audit log)"
 TEST_BASE="http://127.0.0.1:$PORT" TEST_MYSQL="$MYSQL_ADMIN" TEST_DB="$DB" python3 -I "$HERE/roles.py" || RC=1
+echo "== phase 4 tests (closed seasons, exports, club management, invitations)"
+TEST_BASE="http://127.0.0.1:$PORT" TEST_MYSQL="$MYSQL_ADMIN" TEST_DB="$DB" python3 -I "$HERE/phase4.py" || RC=1
 echo "== migration test (a Phase 1 database becomes St. Paul / Metro League)"
 TEST_APP="$WORK/app" TEST_MYSQL="$MYSQL_ADMIN" TEST_PASS="$PASS" TEST_DBUSER="$DBUSER" HERE="$HERE" python3 -I "$HERE/migration_test.py" || RC=1
 if [ -n "${LOAD_USERS:-}" ]; then
