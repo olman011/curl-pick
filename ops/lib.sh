@@ -25,3 +25,6 @@ mk_mycnf() {  # mk_mycnf user pass host port -> prints path
   printf '[client]\nuser=%s\npassword="%s"\nhost=%s\nport=%s\n' "$1" "$2" "$3" "$4" > "$f"
   echo "$f"
 }
+
+SQLCLI="$(command -v mariadb || command -v mysql || true)"
+DUMPCLI="$(command -v mariadb-dump || command -v mysqldump || true)"

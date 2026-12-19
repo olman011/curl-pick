@@ -15,7 +15,7 @@ OUT="$BASE.sql.gz"
 OK=0; trap 'rm -f "$CNF"; [ "$OK" = 1 ] || rm -f "$OUT" "$OUT.gpg"' EXIT
 
 log "dumping $DB_NAME"
-mysqldump --defaults-extra-file="$CNF" --single-transaction --routines --triggers \
+"$DUMPCLI" --defaults-extra-file="$CNF" --single-transaction --routines --triggers \
           --default-character-set=utf8mb4 "$DB_NAME" | gzip -9 > "$OUT"
 
 # Sanity: gzip intact, and the dump finished (mysqldump writes this last line on success).

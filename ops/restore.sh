@@ -19,9 +19,9 @@ case "$FILE" in
   *.gz)  READER=(zcat "$FILE") ;;
   *)     READER=(cat "$FILE") ;;
 esac
-mysql --defaults-extra-file="$CNF" -e "DROP DATABASE IF EXISTS \`$TARGET\`; CREATE DATABASE \`$TARGET\` CHARACTER SET utf8mb4;"
-"${READER[@]}" | mysql --defaults-extra-file="$CNF" "$TARGET"
+"$SQLCLI" --defaults-extra-file="$CNF" -e "DROP DATABASE IF EXISTS \`$TARGET\`; CREATE DATABASE \`$TARGET\` CHARACTER SET utf8mb4;"
+"${READER[@]}" | "$SQLCLI" --defaults-extra-file="$CNF" "$TARGET"
 log "restored into $TARGET"
-mysql --defaults-extra-file="$CNF" -N "$TARGET" -e \
+"$SQLCLI" --defaults-extra-file="$CNF" -N "$TARGET" -e \
  "SELECT 'users',COUNT(*) FROM users UNION ALL SELECT 'seasons',COUNT(*) FROM seasons UNION ALL
   SELECT 'games',COUNT(*) FROM games UNION ALL SELECT 'picks',COUNT(*) FROM picks"

@@ -11,7 +11,7 @@ log "newest backup: $FILE"
 
 load_db_cfg; CNF="$(mk_mycnf "$DB_USER" "$DB_PASS" "$DB_HOST" "$DB_PORT")"; trap 'rm -f "$CNF"' EXIT
 fail=0
-q(){ mysql --defaults-extra-file="$CNF" -N "$@"; }
+q(){ "$SQLCLI" --defaults-extra-file="$CNF" -N "$@"; }
 TABLES="$(q "$DB_NAME" -e 'SHOW TABLES' 2>&1)" || { echo "FAIL: cannot list tables in live database '$DB_NAME': $TABLES"; exit 1; }
 [ -n "$TABLES" ] || { echo "FAIL: live database '$DB_NAME' shows no tables for user '$DB_USER'"; exit 1; }
 RTABLES="$(q "$SCRATCH" -e 'SHOW TABLES' 2>&1)" || { echo "FAIL: cannot list tables in '$SCRATCH': $RTABLES"; exit 1; }
@@ -24,5 +24,5 @@ for t in $TABLES; do
   if [ "$rest" = MISSING ] || [ "$rest" -gt "$live" ]; then st=FAIL; fail=1; elif [ "$rest" = "$live" ]; then st=same; else st="behind by $((live-rest)) (ok: activity since the dump)"; fi
   printf '  %-16s live=%-7s restored=%-7s %s\n' "$t" "$live" "$rest" "$st"
 done
-mysql --defaults-extra-file="$CNF" "$SCRATCH" -e "DROP DATABASE \`$SCRATCH\`" 2>/dev/null || true
+"$SQLCLI" --defaults-extra-file="$CNF" "$SCRATCH" -e "DROP DATABASE \`$SCRATCH\`" 2>/dev/null || true
 [ $fail = 0 ] && { echo "DRILL PASSED"; date -u +%FT%TZ > "$BACKUP_DIR/LAST_DRILL_OK"; } || { echo "DRILL FAILED"; exit 1; }
