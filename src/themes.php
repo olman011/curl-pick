@@ -129,7 +129,9 @@ function theme_saved_key(): string
 function theme_preview_key(): ?string
 {
     $viewer = current_user();
-    if (!$viewer || !user_is_platform_admin($viewer)) {
+    // Anyone who may choose a theme for the league being looked at can try one out (see themes_choosable).
+    $leagueId = function_exists('current_league_id') ? (int)(current_league_id() ?? 0) : 0;
+    if (!$viewer || !(user_is_platform_admin($viewer) || ($leagueId > 0 && can($viewer, 'league.theme', scope_league($leagueId))))) {
         return null;
     }
     if (isset($_GET['theme_preview'])) {
@@ -144,9 +146,10 @@ function theme_preview_key(): ?string
     return (is_string($key) && isset(themes_available()[$key])) ? $key : null;
 }
 
+/** The theme key in force on this page: a preview if one is running, else the resolved branding. */
 function theme_active_key(): string
 {
-    return theme_preview_key() ?? theme_saved_key();
+    return theme_preview_key() ?? branding_for(current_user() ? current_league() : null)['theme'];
 }
 
 /** Stylesheet URL with its modified time attached, so a changed file is never served stale from a cache. */

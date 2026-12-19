@@ -142,6 +142,7 @@ if (is_post()) {
             flash('The name you typed does not match, so nothing was deleted.', 'error');
         } else {
             $cid = (int)$club['id'];
+            $logoFile = (string)(club_settings($cid)['logo'] ?? '');
             audit('club.delete', 'platform', 0, 'club', $cid, ['name' => $club['name']]);
             $pdo = db();
             $pdo->beginTransaction();
@@ -159,6 +160,8 @@ if (is_post()) {
                 $pdo->rollBack();
                 throw $e;
             }
+            brand_delete_logo_file($logoFile);
+            settings_scoped_all(true);
             flash('Club "' . $club['name'] . '" and everything in it was permanently deleted.');
         }
     } elseif ($action === 'cap') {
@@ -217,6 +220,7 @@ layout_header('Clubs & leagues');
       <input type="text" name="name" placeholder="New league name" required>
       <button class="btn-small" type="submit" name="action" value="league">Add league</button>
     </form>
+    <p style="margin:8px 0 0"><a href="/admin/branding.php?club=<?= (int)$club['id'] ?>">Logo &amp; brand colour</a> &middot; <a href="/admin/theme.php?club=<?= (int)$club['id'] ?>">Themes</a></p>
     <details style="margin-top:10px"><summary>Club settings</summary>
     <form method="post" class="card" style="margin-top:6px">
       <?= csrf_field() ?>

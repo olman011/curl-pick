@@ -42,6 +42,10 @@ echo "== role tests (platform, club and league admins; delegation; email visibil
 TEST_BASE="http://127.0.0.1:$PORT" TEST_MYSQL="$MYSQL_ADMIN" TEST_DB="$DB" python3 -I "$HERE/roles.py" || RC=1
 echo "== phase 4 tests (closed seasons, exports, club management, invitations)"
 TEST_BASE="http://127.0.0.1:$PORT" TEST_MYSQL="$MYSQL_ADMIN" TEST_DB="$DB" python3 -I "$HERE/phase4.py" || RC=1
+echo "== branding unit tests (colour contrast)"
+php "$HERE/branding_test.php" | tail -3 || RC=1
+echo "== phase 5 tests (logos, brand colours, themes)"
+TEST_APP="$WORK/app" TEST_BASE="http://127.0.0.1:$PORT" TEST_MYSQL="$MYSQL_ADMIN" TEST_DB="$DB" python3 -I "$HERE/phase5.py" || RC=1
 echo "== migration test (a Phase 1 database becomes St. Paul / Metro League)"
 TEST_APP="$WORK/app" TEST_MYSQL="$MYSQL_ADMIN" TEST_PASS="$PASS" TEST_DBUSER="$DBUSER" HERE="$HERE" python3 -I "$HERE/migration_test.py" || RC=1
 if [ -n "${LOAD_USERS:-}" ]; then

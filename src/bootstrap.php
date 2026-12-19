@@ -23,6 +23,7 @@ require APP_ROOT . '/src/access.php';
 require APP_ROOT . '/src/league.php';
 require APP_ROOT . '/src/mailer.php';
 require APP_ROOT . '/src/themes.php';
+require APP_ROOT . '/src/branding.php';
 
 if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params([

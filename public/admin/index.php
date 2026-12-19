@@ -122,6 +122,7 @@ layout_header('Admin');
   <a href="/admin/admins.php">Admins &amp; roles</a>
   <a href="/admin/audit.php">Audit log</a>
   <?php if (administered_clubs($admin)): ?><a href="/admin/leagues.php">Clubs &amp; leagues</a><?php endif; ?>
-  <?php if (user_is_platform_admin($admin)): ?><a href="/admin/theme.php">Site theme</a><?php endif; ?>
+  <?php if (administered_clubs($admin)): ?><a href="/admin/branding.php">Logo &amp; brand colour</a><?php endif; ?>
+  <a href="/admin/theme.php">Themes</a>
 </div>
 <?php layout_footer();

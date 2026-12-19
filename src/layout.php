@@ -9,27 +9,39 @@ function layout_header(string $title, bool $chrome = true): void
     $appName = $league ? (string)$league['club_name'] : platform_name();
     $adminMode = $user && acting_league() !== null;
     $myLeagues = ($chrome && $user) ? ($adminMode ? administered_leagues($user) : leagues_for_user((int)$user['id'])) : [];
-    $themeKey = theme_active_key();
-    $theme = themes_available()[$themeKey];
+    $branding = branding_for($league);
     $previewing = theme_preview_key() !== null;
+    $themeKey = $previewing ? theme_active_key() : $branding['theme'];
+    $theme = themes_available()[$themeKey];
+    $palette = $previewing ? null : $branding['palette'];
+    $themeColor = $palette ? $palette['--navy'] : $theme['theme_color'];
+    $logo = $branding['logo'];
+    $logoChip = $branding['logo_chip'];
     ?>
 <!doctype html>
 <html lang="en" data-theme="<?= h($themeKey) ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="<?= h($theme['theme_color']) ?>">
+<meta name="theme-color" content="<?= h($themeColor) ?>">
 <title><?= h($title) ?> &middot; <?= h($appName) ?></title>
 <link rel="icon" type="image/svg+xml" href="/assets/rock.svg">
 <link rel="stylesheet" href="<?= h(asset_url('/assets/app.css')) ?>">
 <?php if ($theme['css'] !== null): ?>
 <link rel="stylesheet" href="<?= h(asset_url('/assets/themes/' . $theme['css'])) ?>">
 <?php endif; ?>
+<?php if ($palette): ?>
+<style><?= brand_css($palette) ?></style>
+<?php endif; ?>
 </head>
 <body>
 <header class="topbar">
   <a class="brand" href="/">
+    <?php if ($logo): ?>
+    <img class="brand-logo<?= $logoChip ? ' chip' : '' ?>" src="<?= h($logo) ?>" alt="" height="30">
+    <?php else: ?>
     <img class="brand-icon" src="/assets/rock.svg" alt="" width="30" height="19">
+    <?php endif; ?>
     <?= h($appName) ?>
   </a>
   <?php if ($chrome && $user): ?>

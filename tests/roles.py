@@ -81,7 +81,7 @@ check("league admin: dashboard shows their league only", has(laa.req("/admin/ind
 html = cadm.req("/admin/index.php")[1]; check("club admin: sees every league in their club, no other club", has(html, "Alpha League A", "Alpha League B") and none(html, "Beta League C", "Rink Beta Club"))
 html = plat.req("/admin/index.php")[1]; check("platform admin: sees everything", has(html, "Alpha League A", "Beta League C", "Rink Beta Club"))
 check("league management: platform yes, club yes, league no", (plat.req("/admin/leagues.php")[0], cadm.req("/admin/leagues.php")[0], laa.req("/admin/leagues.php")[0]) == (200, 200, 403))
-check("site theme: platform only", (plat.req("/admin/theme.php")[0], cadm.req("/admin/theme.php")[0], laa.req("/admin/theme.php")[0]) == (200, 403, 403))
+check("the themes page opens for every admin, but only the platform admin sees the platform default", all(c.req("/admin/theme.php")[0] == 200 for c in (plat, cadm, laa)) and "Platform default" in plat.req("/admin/theme.php")[1] and "Platform default" not in laa.req("/admin/theme.php")[1] and ma.req("/admin/theme.php")[0] == 403)
 check("audit log and admins pages open to every admin, closed to members", all(c.req(p)[0] == 200 for c in (plat, cadm, laa) for p in ("/admin/audit.php", "/admin/admins.php")) and ma.req("/admin/audit.php")[0] == 403 and ma.req("/admin/admins.php")[0] == 403)
 check("the club admin sees only their club on the club page", has(cadm.req("/admin/leagues.php")[1], "Rink Alpha Club") and none(cadm.req("/admin/leagues.php")[1], "Rink Beta Club"))
 
@@ -215,7 +215,7 @@ html = plat.req("/profile.php")[1]; check("members' emails are not shown to othe
 print("the audit log")
 for act in ("role.grant", "role.revoke", "league.create", "league.archive", "club.create", "club.set_cap", "member.remove", "reset.issue"):
     check(f"{act} was recorded", count(f"SELECT COUNT(*) FROM audit_log WHERE action='{act}'") >= 1)
-plat.post("/admin/theme.php", {"theme": "classic"})
+plat.post("/admin/theme.php", {"action": "platform_theme", "theme": "classic"})
 check("a theme change is recorded", count("SELECT COUNT(*) FROM audit_log WHERE action='theme.change'") == 1)
 check("the record names who, where and from which address", sql("SELECT CONCAT(actor_name,'|',scope_type,'|',ip) FROM audit_log WHERE action='club.create' ORDER BY id DESC LIMIT 1") == "Plat Admin|club|127.0.0.1")
 check("no email address is ever written to the log", count("SELECT COUNT(*) FROM audit_log WHERE details LIKE '%@%'") == 0)

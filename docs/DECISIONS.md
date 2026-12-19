@@ -44,6 +44,13 @@ Source for entries 1-12: the Multi-Club Platform Scoping Document, section 2, ap
 | 37 | A disabled club shuts all its leagues' members out; its admins cannot add leagues. Only a platform admin disables or enables a club | Section 5 matrix. | Approved |
 | 38 | The first admin of a club is invited by email: a single-use link (7 days, only the token hash is stored) that creates the account for that address and grants the club role. It is shown to the platform admin once and emailed if mail is set up | Section 7: "first club admin (invited by email)". | Approved |
 | 39 | Season results and picks can be downloaded as CSV by the league's admins (names only, no emails); each download is audited | Section 7: export before the trim. | Approved |
+| 40 | Look is resolved as: league theme (only if the club allows league themes), then club theme, then club brand colour, then platform default. The logo is separate and always shows | Section 9 of the scoping document. A theme or colour that is no longer allowed falls through to the next level. | Approved |
+| 41 | Branding values live in the existing scoped settings table (club: theme, brand_color, logo, league_theme_allowed; league: theme; platform: theme, themes_offered). No new tables | Nothing to migrate; deleting a club or league already removes its settings. | Approved |
+| 42 | A club picks one colour; the palette is derived and contrast-checked (white text on it, and it as text on the page tint, at least 4.5:1). A colour that fails is darkened and the saved value is the darkened one. Only computed hex colours ever reach the page CSS | Clubs never enter raw CSS. | Approved |
+| 43 | Logos: PNG, JPEG or WebP, up to 1 MB, 32 to 4000 pixels. Every upload is decoded, shrunk to fit 480x240 and re-encoded as a new PNG under a random name outside the web root, and is served only through logo.php. SVG is refused | Re-encoding proves it is a real image, removes metadata, and nothing uploaded can ever run as code. | Approved |
+| 44 | A logo sits directly on the header colour (so transparent PNGs work). A club option, off by default, puts it on a white chip for dark logos | Transparency is what people expect; the option covers logos designed for white. | Approved |
+| 45 | The platform admin can limit which themes clubs and leagues may choose. Classic is always offered | Section 9: "The platform admin can limit which themes are offered." | Approved |
+| 46 | Anyone allowed to choose a theme for the league they are looking at can preview themes; the preview is session-only | Replaces the Phase 3 platform-only preview. | Approved |
 
 ## How to add an entry
 Date, what was decided, why, and what it changes. Two or three lines is plenty.
