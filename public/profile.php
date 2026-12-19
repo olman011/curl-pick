@@ -35,7 +35,7 @@ if (is_post()) {
 layout_header('My account');
 ?>
 <h1>My account</h1>
-<p class="sub"><?= h($user['email']) ?><?= (int)$user['is_admin'] === 1 ? ' &middot; admin' : '' ?></p>
+<p class="sub"><?= h($user['email']) ?><?= user_is_admin($user) ? ' &middot; admin' : '' ?></p>
 
 <form method="post" class="card">
   <?= csrf_field() ?>

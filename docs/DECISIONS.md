@@ -29,6 +29,15 @@ Source for entries 1-12: the Multi-Club Platform Scoping Document, section 2, ap
 | 22 | The Phase 2 migration is a separate self-contained script in three steps (schema, data, finish); the first two are compatible with the old code | The site keeps working while you prepare; rolling back is easy until "finish". | Approved |
 | 23 | A club's league cap counts active leagues only; the default cap is 10 | Archived leagues free a place (decision 9). | Approved |
 | 24 | Each league has its own active season; activating one never deactivates another league's | Needed for independent leagues. | Approved |
+| 25 | Roles live in `admin_roles` (platform, club, league). A role covers its node and everything below it. One function, `can($user, $action, $scope)`, answers every permission question | Replaces `can_admin_league()`; a single place to read and test the Section 5 matrix. | Approved |
+| 26 | Admin rights no longer depend on playing in a league. Admin pages work on an "acting league" chosen from the leagues your roles cover, kept separate from the league you play in and re-checked on every request | A club admin who does not play can still administer. | Approved |
+| 27 | Delegation: grant only at or below your own scope; platform appoints club admins; a club admin appoints league admins by choosing a member of the club (no free-text email); league admins appoint nobody; anyone covering a node can revoke on it; no self-revoke; the last platform admin cannot be removed | Matches the scoping document and avoids probing for accounts elsewhere. | Approved |
+| 28 | Account actions (reset link, remove, disable, delete) are refused against anyone holding a role your roles do not cover, and against yourself | Stops a league admin acting on a club or platform admin. | Approved |
+| 29 | Emails are visible only for members of leagues in the admin's scope. Every member-list view and every CSV export is written to the audit log (platform admins too) | Section 5 email visibility rule. | Approved |
+| 30 | `audit_log` is append-only. Entries fail open (an error in logging never blocks the action; it goes to the PHP error log). Platform admins see all, club roles see their club and its leagues, league roles see their league; IP addresses show only to platform admins; email addresses are never written into the log | Privacy and accountability. | Approved |
+| 31 | `users.is_admin` stays as a mirror of "holds any role" for one release, so rolling back the code needs no data change | Rollback aid from the scoping document. | Approved |
+| 32 | The site-wide theme is platform-admin only until Phase 5 brings per-club and per-league themes. Clock style (per club) needs a club role | A theme change affects everyone. | Approved |
+| 33 | Migration (`bin/migrate_phase3_roles.php`): `--platform-admin=EMAIL` becomes platform admin and club admin of every club; other admins become league admins of the leagues they belong to; admins in no league are reported, not guessed | Section 13 of the scoping document. Safe to re-run. | Approved |
 
 ## How to add an entry
 Date, what was decided, why, and what it changes. Two or three lines is plenty.

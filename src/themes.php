@@ -129,7 +129,7 @@ function theme_saved_key(): string
 function theme_preview_key(): ?string
 {
     $viewer = current_user();
-    if (!$viewer || (int)$viewer['is_admin'] !== 1) {
+    if (!$viewer || !user_is_platform_admin($viewer)) {
         return null;
     }
     if (isset($_GET['theme_preview'])) {

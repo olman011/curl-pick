@@ -28,11 +28,17 @@ if ($existing) {
         'UPDATE users SET name = ?, password_hash = ?, is_admin = 1, is_active = 1 WHERE id = ?',
         [$name, password_hash($password, PASSWORD_DEFAULT), $existing['id']]
     );
-    league_add_member((int)$existing['id'], $leagueId);
-    echo "Updated existing user #{$existing['id']}, made them an admin, and added them to league #$leagueId.\n";
-    exit;
+    $id = (int)$existing['id'];
+    $verb = 'Updated existing user';
+} else {
+    $id = create_user($name, $email, $password, true);
+    $verb = 'Created user';
 }
-
-$id = create_user($name, $email, $password, true);
+// The person who sets a site up is its platform admin, and admin of every club.
+grant_role($id, 'platform', 0, null);
+foreach (db_all('SELECT id FROM clubs') as $club) {
+    grant_role($id, 'club', (int)$club['id'], null);
+}
 league_add_member($id, $leagueId);
-echo "Created admin user #$id in league #$leagueId.\n";
+echo "$verb #$id: platform admin, admin of every club, and a member of league #$leagueId.\n";
+exit;

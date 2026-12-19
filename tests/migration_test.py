@@ -77,6 +77,24 @@ rc, out = migrate("--finish", "--apply"); check("finish can be run again", rc ==
 rc, out = migrate("--status"); check("status report works", rc == 0 and "St. Paul Curling Club / Metro League" in out, out)
 check("a second dry run of step 2 reports nothing new", "created club" not in migrate()[1])
 
+print("phase 3: roles")
+def migrate3(*flags):
+    r = subprocess.run(["php", "bin/migrate_phase3_roles.php", *flags, f"--config={cfg}"], cwd=APP, capture_output=True, text=True)
+    return r.returncode, r.stdout + r.stderr
+sql("INSERT INTO users (email,name,password_hash,is_admin) VALUES ('second@example.com','Second Admin','%s',1),('lost@example.com','Admin Nowhere','%s',1)" % (h, h))
+sql("INSERT INTO league_members (user_id, league_id) SELECT u.id, l.id FROM users u JOIN leagues l WHERE u.email='second@example.com'")
+rc, out = migrate3("--schema"); check("phase 3 schema dry run changes nothing", rc == 0 and sql("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='admin_roles'") == "0", out)
+rc, out = migrate3("--schema", "--apply"); check("phase 3 schema applies", rc == 0 and sql("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('admin_roles','audit_log')") == "2", out)
+rc, out = migrate3("--platform-admin=nobody@example.com", "--apply"); check("an unknown platform admin email is refused", rc != 0 and sql("SELECT COUNT(*) FROM admin_roles") == "0", out)
+rc, out = migrate3("--platform-admin=boss@example.com"); check("roles dry run changes nothing", rc == 0 and sql("SELECT COUNT(*) FROM admin_roles") == "0", out)
+rc, out = migrate3("--platform-admin=boss@example.com", "--apply"); check("roles apply", rc == 0, out)
+check("the named account is platform admin and admin of the club", sql("SELECT GROUP_CONCAT(role ORDER BY role) FROM admin_roles r JOIN users u ON u.id=r.user_id WHERE u.email='boss@example.com'") == "platform,club", sql("SELECT GROUP_CONCAT(CONCAT(user_id,role,scope_id)) FROM admin_roles")+out)
+check("the other admin becomes admin of Metro League", sql("SELECT GROUP_CONCAT(CONCAT(r.role,':',l.name)) FROM admin_roles r JOIN users u ON u.id=r.user_id JOIN leagues l ON l.id=r.scope_id WHERE u.email='second@example.com'") == "league:Metro League")
+check("the migration is in the audit log", sql("SELECT COUNT(*) FROM audit_log WHERE action='migration.roles'") == "1")
+n = sql("SELECT COUNT(*) FROM admin_roles")
+rc, out = migrate3("--platform-admin=boss@example.com", "--apply"); check("running it again adds nothing", rc == 0 and sql("SELECT COUNT(*) FROM admin_roles") == n, out)
+rc, out = migrate3("--status"); check("status lists the roles", rc == 0 and "boss@example.com" in out, out)
+
 print("the new app on the migrated database")
 shutil.copytree(os.path.join(APP, "public"), os.path.join(work, "app/public")); shutil.copytree(os.path.join(APP, "src"), os.path.join(work, "app/src")); os.makedirs(os.path.join(work, "app/config"))
 shutil.copy(cfg, os.path.join(work, "app/config/config.php"))

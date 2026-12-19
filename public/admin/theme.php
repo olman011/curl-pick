@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 require APP_ROOT . '/src/layout.php';
 
-require_admin();
+require_platform_admin();   // one site-wide theme until themes become per club and league
 
 $themes = themes_available();
 
@@ -15,6 +15,7 @@ if (is_post()) {
     } else {
         try {
             setting_set('theme', $choice);
+            audit('theme.change', 'platform', 0, null, null, ['theme' => $choice]);
             flash('Theme switched to ' . $themes[$choice]['label'] . '. Members see it right away.');
         } catch (Throwable $e) {
             flash('Could not save the theme - has the settings table been created? (Run MIGRATION_themes.sql once.)', 'error');

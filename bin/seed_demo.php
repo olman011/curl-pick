@@ -63,6 +63,9 @@ for ($week = 1; $week <= 3; $week++) {
 $members = [['Ole Olmanson', 'ole@example.com', true], ['Dana Curler', 'dana@example.com', false], ['Sam Sweep', 'sam@example.com', false]];
 foreach ($members as [$name, $email, $isAdmin]) {
     $userId = create_user($name, $email, 'curling123', $isAdmin);
+    if ($isAdmin) {
+        grant_role($userId, 'league', $leagueId, null);
+    }
     league_add_member($userId, $leagueId);
     foreach (db_all('SELECT g.id, g.home_team_id, g.away_team_id FROM games g JOIN weeks w ON w.id = g.week_id WHERE w.season_id = ?', [$seasonId]) as $game) {
         $choice = random_int(0, 1) ? (int)$game['home_team_id'] : (int)$game['away_team_id'];

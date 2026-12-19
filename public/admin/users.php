@@ -12,42 +12,44 @@ if (is_post()) {
     $userId = post_int('user_id');
 
     $leagueId = current_league_id();
-    $selfOrOutside = !$userId || $userId === (int)$admin['id'] || !user_in_current_league($userId);
-    // Account-wide changes (admin flag, disable, delete) would also hit this person's other leagues,
-    // so they are only allowed for someone who plays in this league and nowhere else.
-    $shared = $userId && user_other_league_count($userId, $leagueId) > 0;
+    // Only members of this league, only people the admin outranks or equals (nobody can lock out or take
+    // over an admin above them), and never themselves.
+    $allowed = $userId && user_in_current_league($userId) && can_manage_user($admin, $userId);
+    // Account-wide changes (disable, delete) would also hit this person's other leagues, so they are for
+    // someone who plays in this league only, unless the admin is a platform admin.
+    $shared = $userId && user_other_league_count($userId, $leagueId) > 0 && !user_is_platform_admin($admin);
+    $targetRow = $userId ? db_one('SELECT name FROM users WHERE id = ?', [$userId]) : null;
+    $targetName = $targetRow['name'] ?? '';
 
-    if ($action === 'toggle_admin' && !$selfOrOutside) {
-        $isAdminNow = (int)db_value('SELECT is_admin FROM users WHERE id = ?', [$userId]) === 1;
-        if (!$isAdminNow && $shared) {
-            flash('That person is also in another league, so they cannot be made an admin from here.', 'error');
-        } else {
-            db_run('UPDATE users SET is_admin = 1 - is_admin WHERE id = ?', [$userId]);
-            flash('Member updated.');
-        }
-    } elseif ($action === 'toggle_active' && !$selfOrOutside) {
+    if (!$allowed && $action !== '') {
+        flash('You cannot do that for this person.', 'error');
+    } elseif ($action === 'toggle_active') {
         if ($shared) {
             flash('That account is in other leagues too. Use "Remove from league" instead.', 'error');
         } else {
             db_run('UPDATE users SET is_active = 1 - is_active WHERE id = ?', [$userId]);
+            $nowActive = (int)db_value('SELECT is_active FROM users WHERE id = ?', [$userId]) === 1;
+            audit($nowActive ? 'account.enable' : 'account.disable', 'league', $leagueId, 'user', $userId, ['who' => $targetName]);
             flash('Member updated.');
         }
-    } elseif ($action === 'remove' && !$selfOrOutside) {
+    } elseif ($action === 'remove') {
         // They keep their account and their past picks in this league's history; they just stop being a member.
         league_remove_member($userId, $leagueId);
+        audit('member.remove', 'league', $leagueId, 'user', $userId, ['who' => $targetName]);
         flash('Removed from this league.');
-    } elseif ($action === 'delete' && !$selfOrOutside) {
+    } elseif ($action === 'delete') {
         // Picks and reset requests cascade away with the user; invites they created
         // just lose their "created by" link (see the foreign keys in schema.sql).
-        $target = db_one('SELECT name FROM users WHERE id = ?', [$userId]);
-        if ($target && $shared) {
+        if ($targetRow && $shared) {
             flash('That account is in other leagues too, so it cannot be deleted from here. Use "Remove from league".', 'error');
-        } elseif ($target) {
+        } elseif ($targetRow) {
             db_run('DELETE FROM users WHERE id = ?', [$userId]);
-            flash($target['name'] . ' was deleted.');
+            audit('account.delete', 'league', $leagueId, 'user', $userId, ['who' => $targetName]);
+            flash($targetName . ' was deleted.');
         }
-    } elseif ($action === 'issue_reset' && $userId && user_in_current_league($userId)) {
+    } elseif ($action === 'issue_reset') {
         $token = create_password_reset($userId, true);
+        audit('reset.issue', 'league', $leagueId, 'user', $userId, ['who' => $targetName]);
         $resetUrl = base_url('/reset.php?token=' . $token);
         $_SESSION['issued_reset'] = ['user_id' => $userId, 'url' => $resetUrl];
 
@@ -82,6 +84,27 @@ if (!empty($_SESSION['issued_reset'])) {
     unset($_SESSION['issued_reset']);
 }
 
+// Email addresses are shown below, so every view is recorded; an export is recorded too.
+$leagueScope = scope_league(current_league_id());
+$canEmail = can($admin, 'email.view', $leagueScope);
+if ($canEmail && ($_GET['export'] ?? '') === 'csv') {
+    $rows = db_all(
+        "SELECT u.name, u.email, m.joined_at FROM users u JOIN league_members m ON m.user_id = u.id AND m.league_id = ? AND m.status = 'active' ORDER BY u.name",
+        [current_league_id()]
+    );
+    audit('email.export', 'league', current_league_id(), 'league', current_league_id(), ['rows' => count($rows)]);
+    $safe = static fn(string $v): string => preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v;   // spreadsheet formula guard
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="members-' . preg_replace('/[^a-z0-9]+/i', '-', current_league()['slug']) . '.csv"');
+    header('Cache-Control: no-store');
+    $out = fopen('php://output', 'w');
+    fputcsv($out, ['Name', 'Email', 'Joined']);
+    foreach ($rows as $r) {
+        fputcsv($out, [$safe($r['name']), $safe($r['email']), $r['joined_at']]);
+    }
+    exit;
+}
+
 $pending = db_all(
     'SELECT pr.id, pr.requested_at, u.id AS user_id, u.name, u.email
      FROM password_resets pr JOIN users u ON u.id = pr.user_id
@@ -97,9 +120,13 @@ $users = db_all(
     [current_league_id(), current_league_id()]
 );
 
+if ($canEmail) {
+    audit('email.view', 'league', current_league_id(), 'league', current_league_id(), ['page' => 'members']);
+}
 layout_header('Members');
 ?>
 <h1>Members</h1>
+<?php if ($canEmail): ?><p class="sub"><a href="/admin/users.php?export=csv">Download members as CSV</a> &middot; viewing or downloading email addresses is recorded in the audit log.</p><?php endif; ?>
 
 <?php if ($issuedLink): ?>
   <div class="card">
@@ -113,7 +140,7 @@ layout_header('Members');
 <?php if ($pending): ?>
   <h2>Reset requests needing manual help</h2>
   <p class="sub">These members requested a reset, but the automatic email either failed or isn't configured - issue a link and send it yourself.</p>
-  <?php foreach ($pending as $row): ?>
+  <?php foreach ($pending as $row): if (!can_manage_user($admin, (int)$row['user_id'])) continue; ?>
     <form method="post" class="card">
       <?= csrf_field() ?>
       <input type="hidden" name="user_id" value="<?= (int)$row['user_id'] ?>">
@@ -129,18 +156,17 @@ layout_header('Members');
   <form method="post" class="card">
     <?= csrf_field() ?>
     <input type="hidden" name="user_id" value="<?= (int)$row['id'] ?>">
-    <strong><?= h($row['name']) ?></strong><?= (int)$row['is_admin'] === 1 ? ' &middot; admin' : '' ?><?= (int)$row['is_active'] === 1 ? '' : ' &middot; disabled' ?>
+    <strong><?= h($row['name']) ?></strong><?= roles_for_user((int)$row['id']) ? ' &middot; admin' : '' ?><?= (int)$row['is_active'] === 1 ? '' : ' &middot; disabled' ?>
     <div class="muted"><?= h($row['email']) ?> &middot; joined <?= h(fmt_date($row['created_at'])) ?></div>
     <div class="row" style="margin-top:10px">
-      <button class="btn-small btn-secondary" type="submit" name="action" value="issue_reset">Reset link</button>
-      <?php if ((int)$row['id'] !== (int)$admin['id']): ?>
-        <button class="btn-small btn-secondary" type="submit" name="action" value="toggle_admin"><?= (int)$row['is_admin'] === 1 ? 'Remove admin' : 'Make admin' ?></button>
-        <?php if ((int)$row['other_leagues'] === 0): ?>
+      <?php if (can_manage_user($admin, (int)$row['id'])): ?>
+        <button class="btn-small btn-secondary" type="submit" name="action" value="issue_reset">Reset link</button>
+        <?php if (((int)$row['other_leagues'] === 0 || user_is_platform_admin($admin))): ?>
         <button class="btn-small btn-danger" type="submit" name="action" value="toggle_active"><?= (int)$row['is_active'] === 1 ? 'Disable' : 'Enable' ?></button>
         <?php endif; ?>
         <button class="btn-small btn-danger" type="submit" name="action" value="remove"
                 onclick="return confirm(<?= h(json_encode('Remove ' . $row['name'] . ' from this league? They keep their account and past results; they can rejoin with an invite.')) ?>)">Remove from league</button>
-        <?php if ((int)$row['other_leagues'] === 0): ?>
+        <?php if (((int)$row['other_leagues'] === 0 || user_is_platform_admin($admin))): ?>
         <button class="btn-small btn-danger" type="submit" name="action" value="delete"
                 onclick="return confirm(<?= h(json_encode('Permanently delete ' . $row['name'] . '? All of their picks will be erased, which changes past pick counts and results. This cannot be undone. (Disable is the reversible option.)')) ?>)">Delete</button>
         <?php endif; ?>

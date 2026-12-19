@@ -13,7 +13,7 @@ CREATE TABLE users (
   UNIQUE KEY uq_users_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- A club (e.g. St. Paul Curling Club) owns leagues. Admin roles for clubs arrive in Phase 3.
+-- A club (e.g. St. Paul Curling Club) owns leagues.
 CREATE TABLE clubs (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(120) NOT NULL,
@@ -52,6 +52,41 @@ CREATE TABLE league_members (
   KEY idx_members_league_user (league_id, user_id),
   CONSTRAINT fk_members_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT fk_members_league FOREIGN KEY (league_id) REFERENCES leagues(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Who may administer what. role 'platform' (scope_id 0), 'club' (scope_id = clubs.id) or 'league'
+-- (scope_id = leagues.id). A role covers its node and everything beneath it. One row per person per node.
+-- users.is_admin is no longer read by the app; it is kept in step as a one-release rollback aid.
+CREATE TABLE admin_roles (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  role ENUM('platform','club','league') NOT NULL,
+  scope_id INT UNSIGNED NOT NULL DEFAULT 0,
+  granted_by INT UNSIGNED NULL,
+  granted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_roles_user_node (user_id, role, scope_id),
+  KEY idx_roles_node (role, scope_id),
+  CONSTRAINT fk_roles_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_roles_granter FOREIGN KEY (granted_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Who did what, where, and when. Append-only: the app never updates or deletes rows. actor_name is a
+-- snapshot so the record still reads correctly after an account is deleted.
+CREATE TABLE audit_log (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  actor_user_id INT UNSIGNED NULL,
+  actor_name VARCHAR(80) NOT NULL DEFAULT '',
+  action VARCHAR(60) NOT NULL,
+  scope_type ENUM('platform','club','league') NOT NULL,
+  scope_id INT UNSIGNED NOT NULL DEFAULT 0,
+  target_type VARCHAR(30) NULL,
+  target_id INT UNSIGNED NULL,
+  details TEXT NULL,
+  ip VARCHAR(45) NOT NULL DEFAULT '',
+  KEY idx_audit_scope (scope_type, scope_id, created_at),
+  KEY idx_audit_action (action, created_at),
+  KEY idx_audit_actor (actor_user_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE invites (

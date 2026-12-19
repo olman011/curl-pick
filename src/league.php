@@ -31,7 +31,7 @@ function season_resolve(?int $seasonId): ?array
         // A hidden season is only viewable by admins; everyone else gets the active one.
         if ($season && (int)$season['is_hidden'] === 1) {
             $viewer = current_user();
-            if (!$viewer || !can_admin_league($viewer, current_league_id())) {
+            if (!$viewer || !can($viewer, 'league.manage', scope_league(current_league_id()))) {
                 return season_active();
             }
         }

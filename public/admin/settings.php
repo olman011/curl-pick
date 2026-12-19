@@ -3,7 +3,9 @@ declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 require APP_ROOT . '/src/layout.php';
 
-require_admin();
+$admin = require_admin();
+$clubScope = scope_league(current_league_id());
+$canClubSettings = can($admin, 'club.settings', $clubScope);
 
 $utc = time_is_utc();
 
@@ -24,7 +26,11 @@ if (is_post()) {
         }
         // The zone, usual lock time and games per week belong to this league; the 12/24-hour clock to the whole club.
         db_run('UPDATE leagues SET timezone = ?, default_lock_time = ?, games_per_week = ? WHERE id = ?', [$zone, $lock, $games, current_league_id()]);
-        db_run('UPDATE clubs SET time_format = ? WHERE id = ?', [$format, (int)current_league()['club_id']]);
+        if ($canClubSettings && $format !== current_league()['club_time_format']) {
+            db_run('UPDATE clubs SET time_format = ? WHERE id = ?', [$format, (int)current_league()['club_id']]);
+            audit('club.time_format', 'club', (int)current_league()['club_id'], 'club', (int)current_league()['club_id'], ['time_format' => $format]);
+        }
+        audit('league.settings', 'league', current_league_id(), 'league', current_league_id(), ['timezone' => $zone, 'lock' => $lock, 'games' => $games]);
         flash('Saved. Every pick deadline keeps its exact moment; it now displays in ' . $zone . '.');
     }
     redirect('/admin/settings.php');
@@ -60,11 +66,12 @@ layout_header('Settings');
   </label>
   <p class="muted">The lock time is what new weeks start with and what the footer shows; each week can still have its own.</p>
   <label class="field">Time format
-    <select name="time_format" <?= $utc ? '' : 'disabled' ?>>
+    <select name="time_format" <?= $utc && $canClubSettings ? '' : 'disabled' ?>>
       <option value="12" <?= !time_is_24h() ? 'selected' : '' ?>>12-hour (8:45 PM)</option>
       <option value="24" <?= time_is_24h() ? 'selected' : '' ?>>24-hour (20:45)</option>
     </select>
   </label>
+  <?php if (!$canClubSettings): ?><p class="muted">The clock style applies to every league in the club, so only a club admin can change it.</p><?php endif; ?>
   <button type="submit" <?= $utc ? '' : 'disabled' ?>>Save</button>
 </form>
 <?php layout_footer();

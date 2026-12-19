@@ -7,7 +7,8 @@ function layout_header(string $title, bool $chrome = true): void
     $league = $user ? current_league() : null;
     // The header shows the club; the footer says Curl Pick. Signed-out pages show the platform name.
     $appName = $league ? (string)$league['club_name'] : platform_name();
-    $myLeagues = ($chrome && $user) ? leagues_for_user((int)$user['id']) : [];
+    $adminMode = $user && acting_league() !== null;
+    $myLeagues = ($chrome && $user) ? ($adminMode ? administered_leagues($user) : leagues_for_user((int)$user['id'])) : [];
     $themeKey = theme_active_key();
     $theme = themes_available()[$themeKey];
     $previewing = theme_preview_key() !== null;
@@ -40,8 +41,9 @@ function layout_header(string $title, bool $chrome = true): void
   <?php if (count($myLeagues) > 1): ?>
   <form method="post" action="/switch.php" class="league-switch">
     <?= csrf_field() ?>
+    <?php if ($adminMode): ?><input type="hidden" name="admin" value="1"><?php endif; ?>
     <input type="hidden" name="back" value="<?= h((string)strtok((string)($_SERVER['REQUEST_URI'] ?? '/'), '?')) ?>">
-    <label>League
+    <label><?= $adminMode ? 'Administering' : 'League' ?>
       <select name="league_id" onchange="this.form.submit()">
         <?php foreach ($myLeagues as $l): ?>
           <option value="<?= (int)$l['id'] ?>"<?= (int)$l['id'] === (int)$league['id'] ? ' selected' : '' ?>><?= h($l['club_name'] . ' - ' . $l['name']) ?></option>
@@ -51,7 +53,7 @@ function layout_header(string $title, bool $chrome = true): void
     <noscript><button type="submit" class="btn-small">Go</button></noscript>
   </form>
   <?php else: ?>
-  <div class="league-label"><?= h($league['name']) ?></div>
+  <div class="league-label"><?= $adminMode ? 'Administering: ' : '' ?><?= h($league['name']) ?></div>
   <?php endif; ?>
 <?php endif; ?>
 
@@ -61,7 +63,7 @@ function layout_header(string $title, bool $chrome = true): void
   <a href="/results.php">Results</a>
   <a href="/leaderboard.php">Leaders</a>
   <a href="/standings.php">Standings</a>
-  <?php if ($league && can_admin_league($user, (int)$league['id'])): ?><a href="/admin/index.php">Admin</a><?php endif; ?>
+  <?php if (user_is_admin($user)): ?><a href="/admin/index.php">Admin</a><?php endif; ?>
 </nav>
 <?php endif; ?>
 
@@ -95,7 +97,7 @@ function layout_no_league(): void
 <div class="card">
   <p>Your account is not a member of any active league right now.</p>
   <p class="muted">Ask a league admin for an invite link, then open it while signed in to join.</p>
-  <a class="btn btn-secondary" href="/profile.php">Your profile</a> <a class="btn btn-secondary" href="/logout.php">Sign out</a>
+  <?php if (user_is_admin(current_user())): ?><a class="btn" href="/admin/index.php">Admin</a> <?php endif; ?><a class="btn btn-secondary" href="/profile.php">Your profile</a> <a class="btn btn-secondary" href="/logout.php">Sign out</a>
 </div>
 <?php
     layout_footer();
