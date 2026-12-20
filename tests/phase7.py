@@ -295,5 +295,26 @@ check("and starting is refused when it is off", guests() == 0)
 s, html, _ = adm2.req("/admin/publicsite.php")
 check("the admin page shows no PHP warnings", s == 200 and not BAD.search(html))
 
+print("a badge for every perfect week")
+# Real Season gets two more decided weeks (the first, in 2099, stays open). Rhea picks both right; a second member only week 2.
+real2 = mk("real.second@example.com", "Sol Secondmember"); sql(f"INSERT INTO league_members (user_id,league_id) VALUES ({real2},{rl})")
+for wn in (2, 3):
+    sql(f"INSERT INTO weeks (season_id,week_number,game_date,lock_at) VALUES ({rs},{wn},'2000-01-0{wn}','2000-01-0{wn} 02:00:00')")
+    wid = int(sql(f"SELECT id FROM weeks WHERE season_id={rs} AND week_number={wn}"))
+    sql(f"INSERT INTO games (week_id,slot,home_team_id,away_team_id,home_score,away_score,status) VALUES ({wid},1,{rt[0]},{rt[1]},5,3,'final')")
+    gid = int(sql(f"SELECT id FROM games WHERE week_id={wid}"))
+    sql(f"INSERT INTO picks (user_id,game_id,picked_team_id) VALUES ({real},{gid},{rt[0]}), ({real2},{gid},{rt[0] if wn == 2 else rt[1]})")
+s, html, _ = member.req("/leaderboard.php")
+badge = r'((?: <span class="perfect-badge" title="[^"]*">&infin;</span>)*)'
+m1 = re.search(r"<td>Rhea Realmember" + badge, html); m2 = re.search(r"<td>Sol Secondmember" + badge, html)
+check("the season table shows one badge for each perfect week", s == 200 and m1 and m1.group(1).count("&infin;") == 2, (s, m1.group(1) if m1 else re.sub(r"\s+", " ", html)[html.find("<table"):html.find("<table") + 900]))
+check("each badge names its week", m1 and "Perfect Week 2" in m1.group(1) and "Perfect Week 3" in m1.group(1))
+check("someone with one perfect week gets one badge", m2 and m2.group(1).count("&infin;") == 1 and "Perfect Week 2" in m2.group(1), m2.group(1) if m2 else None)
+check("the explanation says one for each perfect week", "One for each perfect week" in html and not BAD.search(html))
+s, html, _ = member.req("/leaderboard.php?week=" + sql(f"SELECT id FROM weeks WHERE season_id={rs} AND week_number=3"))
+wk3 = re.search(r"<h2>Week 3</h2>(.*)", html, re.S)
+wk3 = wk3.group(1) if wk3 else ""
+check("the weekly table still shows a badge only for that week's perfect result", "<td>Rhea Realmember" + " <span" in wk3 and re.search(r"<td>Sol Secondmember</td>", wk3) is not None, wk3[:600])
+
 print(f"\n{PASS} passed, {FAIL} failed")
 sys.exit(1 if FAIL else 0)

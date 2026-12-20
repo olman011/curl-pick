@@ -28,7 +28,7 @@ The migration is additive (two columns and one small table); the Phase 6 code ig
    php bin/migrate_phase7.php --apply
    php bin/migrate_phase7.php --status
    ```
-4. **Tests (staging only):** `TEST_MYSQL="sudo mariadb" ./tests/run.sh 2>&1 | grep -E "passed|FAIL"`. Expect 41 / 66 / 91 / 90 / 63 / 15 / 77 / 32 / 145 / 87 / 15 / 90.
+4. **Tests (staging only):** `TEST_MYSQL="sudo mariadb" ./tests/run.sh 2>&1 | grep -E "passed|FAIL"`. Expect 41 / 66 / 91 / 90 / 63 / 15 / 77 / 32 / 145 / 92 / 15 / 90.
 5. **Look at it:**
    - Open the site's front page in a private window: the home page shows, with no demo button yet.
    - Sign in as platform admin, open **Admin > Public site**, enter the inbox address, tick the demo box, Save.
@@ -42,4 +42,4 @@ The migration is additive (two columns and one small table); the Phase 6 code ig
 - The staging site is behind Basic auth, so the public pages can only be tried there by someone who has that password. They are fully public on live.
 - The privacy notice now mentions the contact form and the demo guests (updated 2026-12-20). It is still not legal advice.
 - Everything works without the migration, with the form and demo simply absent (the home page says "Contact details will be added here soon").
-- Tests: `tests/phase7.py` (87 checks) and the Phase 7 part of `tests/migration_test.py` (now 90).
+- Tests: `tests/phase7.py` (92 checks) and the Phase 7 part of `tests/migration_test.py` (now 90).

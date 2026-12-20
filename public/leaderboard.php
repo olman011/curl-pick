@@ -29,16 +29,33 @@ if (!$week) {
 }
 
 // Members with a perfect week get a gold infinity badge by their name.
-// Weekly table: perfect in the week being shown. Season table: perfect in the most
-// recent week where every game has been scored.
+// Weekly table: perfect in the week being shown. Season table: one badge for every perfect
+// week they have had this season (hover a badge to see which week). perfect_weeks() already
+// works out every week of the season in one query, so showing them all costs nothing extra.
 $perfectByWeek = perfect_weeks((int)$season['id']);
-$decidedWeeks = fully_decided_weeks((int)$season['id']);
-$latestDecidedWeekId = $decidedWeeks ? array_key_last($decidedWeeks) : null;
-$latestDecidedWeek = $latestDecidedWeekId ? week_find($latestDecidedWeekId) : null;
-$latestDecidedWeekNumber = $latestDecidedWeek ? (int)$latestDecidedWeek['week_number'] : 0;
-$latestPerfect = $latestDecidedWeekId ? ($perfectByWeek[$latestDecidedWeekId] ?? []) : [];
+$weekNumbers = [];
+foreach (db_all('SELECT id, week_number FROM weeks WHERE season_id = ?', [(int)$season['id']]) as $w) {
+    $weekNumbers[(int)$w['id']] = (int)$w['week_number'];
+}
+$perfectWeeksOf = [];        // user id => [week number, ...] in week order
+foreach ($perfectByWeek as $weekId => $userIds) {
+    foreach ($userIds as $uid) {
+        $perfectWeeksOf[(int)$uid][] = $weekNumbers[(int)$weekId] ?? 0;
+    }
+}
+foreach ($perfectWeeksOf as &$nums) {
+    sort($nums);
+}
+unset($nums);
 $perfectBadge = static function (bool $show, string $title): string {
     return $show ? ' <span class="perfect-badge" title="' . h($title) . '">&infin;</span>' : '';
+};
+$seasonBadges = static function (int $uid) use ($perfectWeeksOf): string {
+    $html = '';
+    foreach ($perfectWeeksOf[$uid] ?? [] as $n) {
+        $html .= ' <span class="perfect-badge" title="Perfect Week ' . (int)$n . ': every winner picked correctly">&infin;</span>';
+    }
+    return $html;
 };
 ?>
 <h1>Leaderboard</h1>
@@ -82,7 +99,7 @@ if ($effectiveDrop > 0):
   ?>
     <tr class="<?= (int)$row['id'] === (int)$user['id'] ? 'me' : '' ?>">
       <td><?= $star ? '<span class="' . $star[1] . '" title="' . ($tier === 1 ? '1st' : ($tier === 2 ? '2nd' : '3rd')) . ' place">' . $star[0] . '</span>' : $rank ?></td>
-      <td><?= h($row['name']) ?><?= $perfectBadge(in_array((int)$row['id'], $latestPerfect, true), 'Perfect Week ' . $latestDecidedWeekNumber . ': every winner picked correctly') ?></td>
+      <td><?= h($row['name']) ?><?= $seasonBadges((int)$row['id']) ?></td>
       <td class="num"><?= (int)$row['correct'] ?></td>
       <td class="num"><?= (int)$row['weeks_played'] ?></td>
     </tr>
@@ -92,8 +109,8 @@ if ($effectiveDrop > 0):
 <?php if (!$medalsUnlocked): ?>
   <p class="sub">Medals show once week 3 is fully scored.</p>
 <?php endif; ?>
-<?php if ($latestPerfect): ?>
-  <p class="sub"><span class="perfect-badge">&infin;</span> = perfect Week <?= $latestDecidedWeekNumber ?> (every winner picked correctly).</p>
+<?php if ($perfectWeeksOf): ?>
+  <p class="sub"><span class="perfect-badge">&infin;</span> = a perfect week (every winner picked correctly). One for each perfect week this season; hover or tap one to see which week.</p>
 <?php endif; ?>
 
 <?php if ($week): ?>
