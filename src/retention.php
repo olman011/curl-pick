@@ -148,6 +148,17 @@ function retention_run(bool $apply, bool $force = false): array
     $misc = retention_sweep_misc($apply);
     $lines[] = ($apply ? '  swept ' : '  would sweep ') . "{$misc['password_resets']} old reset link(s), {$misc['club_admin_invites']} old club-admin invitation(s), {$misc['rate_limits']} old throttle counter(s).";
 
+    // The demo league (Phase 7): remove day-old guest accounts, keep the open week current, trim old interest-form messages.
+    $guests = demo_sweep($apply);
+    $msgs = retention_sweep_contact($apply);
+    $lines[] = ($apply ? '  removed ' : '  would remove ') . "$guests expired demo guest account(s), $msgs old home-page message(s).";
+    if ($apply && demo_enabled()) {
+        $did = demo_maintain();
+        if ($did !== '') {
+            $lines[] = '  demo league: ' . $did . '.';
+        }
+    }
+
     if ($apply) {
         $lines[] = '  ' . retention_analyze() . '.';
         $summary = $mayDelete
@@ -193,4 +204,14 @@ function retention_season_state(array $season): string
         }
     }
     return isset($dueIds[(int)$season['id']]) ? 'due' : '';
+}
+
+/** Interest-form messages from the home page are kept for 90 days. */
+function retention_sweep_contact(bool $apply): int
+{
+    if (!table_present('contact_requests')) {
+        return 0;
+    }
+    $where = 'created_at < DATE_SUB(NOW(), INTERVAL 90 DAY)';
+    return $apply ? db_run("DELETE FROM contact_requests WHERE $where")->rowCount() : (int)db_value("SELECT COUNT(*) FROM contact_requests WHERE $where");
 }

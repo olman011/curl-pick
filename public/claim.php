@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../src/bootstrap.php';
 require APP_ROOT . '/src/layout.php';
+demo_block_guest();         // the demo's guest accounts cannot use this page
 
 /* Accept an invitation to be the admin of a club. The link is single-use and tied to one email address. */
 $token = trim((string)($_REQUEST['token'] ?? ''));

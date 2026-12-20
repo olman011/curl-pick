@@ -40,6 +40,12 @@ layout_header('Privacy notice', (bool)$viewer);
   </ul>
   <p>We do not collect your phone number, street address, date of birth, payment details or location. We do not use advertising or analytics trackers, and we do not sell or share your information.</p>
 
+  <h2>Visitors who are not members</h2>
+  <ul>
+    <li><strong>The home page contact form.</strong> If you write to us through it, we keep the name, club, email address and message you send, so we can reply. Messages are deleted after 90 days.</li>
+    <li><strong>The demo.</strong> Trying the demo creates a temporary guest account with a made-up name, in a pretend league. We do not ask for your name or email. The guest account and its picks are deleted after 24 hours.</li>
+  </ul>
+
   <h2>Cookies and technical data</h2>
   <p>One cookie keeps you signed in. It is needed for the site to work and ends when you close your browser. To slow down password guessing, the site counts failed sign-ins and password-reset requests for a short time; those counters hold only scrambled values, not your email or address. The site is delivered through Cloudflare, which handles the web traffic on our behalf, and password-reset emails are sent through an email provider.</p>
 

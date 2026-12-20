@@ -28,6 +28,7 @@ require APP_ROOT . '/src/ratelimit.php';
 require APP_ROOT . '/src/privacy.php';
 require APP_ROOT . '/src/retention.php';
 require APP_ROOT . '/src/ops_checks.php';
+require APP_ROOT . '/src/demo.php';
 
 if (PHP_SAPI !== 'cli' && !defined('APP_NO_SESSION') && session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params([

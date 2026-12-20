@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../src/bootstrap.php';
 require APP_ROOT . '/src/layout.php';
+demo_block_guest();         // the demo's guest accounts cannot use this page
 
 $code = trim((string)($_REQUEST['code'] ?? ''));
 $invite = $code !== '' ? find_usable_invite($code) : null;

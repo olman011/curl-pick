@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../src/bootstrap.php';
 require APP_ROOT . '/src/layout.php';
+demo_block_guest();         // the demo's guest accounts cannot use this page
 
 // "Download my data": the signed-in person's own information as one JSON file. POST only, with the password
 // re-checked, so a borrowed or left-open session cannot quietly walk away with an account's details.

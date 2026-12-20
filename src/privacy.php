@@ -11,7 +11,7 @@ declare(strict_types=1);
  * Platform settings used here (all at the platform scope): privacy_contact, privacy_reviewed_on.
  */
 
-const PRIVACY_NOTICE_UPDATED = '2026-12-19';
+const PRIVACY_NOTICE_UPDATED = '2026-12-20';
 
 function platform_setting(string $name, string $default = ''): string
 {

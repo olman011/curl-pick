@@ -50,6 +50,8 @@ echo "== visitor-address unit tests (who is the visitor behind Cloudflare)"
 php "$HERE/ratelimit_test.php" | tail -3 || RC=1
 echo "== phase 6 tests (throttling, privacy, export, deletion, retention, health, onboarding)"
 TEST_APP="$WORK/app" TEST_BASE="http://127.0.0.1:$PORT" TEST_MYSQL="$MYSQL_ADMIN" TEST_DB="$DB" python3 -I "$HERE/phase6.py" || RC=1
+echo "== phase 7: home page, contact form, demo league"
+TEST_APP="$WORK/app" TEST_BASE="http://127.0.0.1:$PORT" TEST_MYSQL="$MYSQL_ADMIN" TEST_DB="$DB" python3 -I "$HERE/phase7.py" || RC=1
 echo "== server health-check script"
 bash "$HERE/ops_test.sh" "http://127.0.0.1:$PORT" "$WORK/app" | tail -4 || RC=1
 echo "== migration test (a Phase 1 database becomes St. Paul / Metro League)"

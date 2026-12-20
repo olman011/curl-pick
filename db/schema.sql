@@ -10,7 +10,9 @@ CREATE TABLE users (
   is_active TINYINT(1) NOT NULL DEFAULT 1,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   last_login_at DATETIME NULL,
-  UNIQUE KEY uq_users_email (email)
+  demo_kind ENUM('seed','guest') NULL DEFAULT NULL,
+  UNIQUE KEY uq_users_email (email),
+  KEY idx_users_demo (demo_kind, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- A club (e.g. St. Paul Curling Club) owns leagues.
@@ -22,6 +24,7 @@ CREATE TABLE clubs (
   league_cap INT UNSIGNED NOT NULL DEFAULT 10,
   default_timezone VARCHAR(64) NOT NULL DEFAULT 'America/Chicago',
   time_format ENUM('12','24') NOT NULL DEFAULT '12',
+  is_demo TINYINT(1) NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_clubs_slug (slug)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -267,3 +270,15 @@ INSERT INTO settings (scope_type, scope_id, name, value) VALUES ('platform', 0, 
 -- bin/migrate_phase2_leagues.php.
 INSERT INTO clubs (name, slug) VALUES ('My Curling Club', 'my-club');
 INSERT INTO leagues (club_id, name, slug) VALUES (1, 'My League', 'my-league');
+
+-- Interest forms from the public landing page ("we would like to know more about Curl Pick for our club").
+CREATE TABLE contact_requests (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  name VARCHAR(120) NOT NULL,
+  club VARCHAR(160) NOT NULL DEFAULT '',
+  email VARCHAR(190) NOT NULL,
+  message TEXT NOT NULL,
+  emailed TINYINT(1) NOT NULL DEFAULT 0,
+  KEY idx_contact_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

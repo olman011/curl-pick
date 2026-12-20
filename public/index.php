@@ -3,6 +3,13 @@ declare(strict_types=1);
 require __DIR__ . '/../src/bootstrap.php';
 require APP_ROOT . '/src/layout.php';
 
+if (!current_user() && rtrim((string)strtok((string)($_SERVER['REQUEST_URI'] ?? '/'), '?'), '/') === '') {
+    // Not signed in, and asking for the site's front door ("/"): the public home page (what Curl Pick is, the demo, and
+    // a way to get in touch). Asking for /index.php itself still goes to sign-in, as it always did.
+    require APP_ROOT . '/src/landing.php';
+    landing_page();
+    exit;
+}
 $user = require_login();
 require_league();
 

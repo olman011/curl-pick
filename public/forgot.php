@@ -10,7 +10,7 @@ if (is_post()) {
     // Over the limit (too many requests from this address or for this email): do nothing, and answer exactly as
     // always, so the limit cannot be used to find out which emails have accounts.
     $allowed = throttle_reset_allowed($email);
-    if ($user && $allowed) {
+    if ($user && $allowed && !str_ends_with((string)$user['email'], '@demo.invalid')) {
         if (mail_is_configured()) {
             // Issue a token now (unissued until the send confirms) and try to email it.
             $token = create_password_reset((int)$user['id'], false);

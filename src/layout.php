@@ -84,6 +84,9 @@ function layout_header(string $title, bool $chrome = true): void
   <div class="flash flash-ok">Previewing the <?= h($theme['label']) ?> theme &mdash; only you can see this.
     <a href="/admin/theme.php">Back to themes</a> &middot; <a href="?theme_preview=off">Stop previewing</a></div>
 <?php endif; ?>
+<?php if ($user && user_is_demo_guest($user)): ?>
+  <div class="demo-banner"><strong>Demo.</strong> You are <?= h($user['name']) ?>, a temporary guest in a pretend league. Nothing here is real, and your guest account and picks are deleted after <?= (int)DEMO_GUEST_HOURS ?> hours. <a href="/logout.php">Leave the demo</a> &middot; <a href="/#contact">Want this for your club?</a></div>
+<?php endif; ?>
 <?php foreach (take_flashes() as $flash): ?>
   <div class="flash flash-<?= h($flash['type']) ?>"><?= h($flash['message']) ?></div>
 <?php endforeach; ?>

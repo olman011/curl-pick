@@ -378,6 +378,7 @@ function weekly_leaderboard(int $weekId): array
     if (!week_find($weekId)) {
         return [];
     }
+    [$hideSql, $hideParams] = demo_visibility_sql('u');       // another guest's picks are not shown to a demo guest
     return db_all(
         "SELECT STRAIGHT_JOIN u.id, u.name,
                 SUM(CASE WHEN g.status = 'final'
@@ -388,10 +389,10 @@ function weekly_leaderboard(int $weekId): array
          FROM games g
          JOIN picks p ON p.game_id = g.id
          JOIN users u ON u.id = p.user_id
-         WHERE g.week_id = ? AND u.is_active = 1
+         WHERE g.week_id = ? AND u.is_active = 1$hideSql
          GROUP BY u.id, u.name
          ORDER BY correct DESC, u.name",
-        [$weekId]
+        array_merge([$weekId], $hideParams)
     );
 }
 
@@ -511,9 +512,10 @@ function season_leaderboard(?int $seasonId = null): array
     $ids = array_values(array_unique(array_map('intval', $ids)));
     $users = [];
     if ($ids) {
+        [$hideSql, $hideParams] = demo_visibility_sql('users');
         $users = db_all(
-            'SELECT id, name FROM users WHERE is_active = 1 AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY name',
-            $ids
+            'SELECT id, name FROM users WHERE is_active = 1 AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')' . $hideSql . ' ORDER BY name',
+            array_merge($ids, $hideParams)
         );
     }
     if (!$gradedWeekIds) {
