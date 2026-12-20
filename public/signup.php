@@ -49,6 +49,10 @@ if (is_post() && $invite && $viewer) {
 
 if (is_post() && $invite && !$viewer) {
     csrf_check();
+    if (!throttle_signup_allowed()) {
+        flash('Too many sign-up attempts from this connection. Please wait a while and try again.', 'error');
+        redirect('/signup.php?code=' . urlencode($code));
+    }
     $name = trim((string)($_POST['name'] ?? ''));
     $email = strtolower(trim((string)($_POST['email'] ?? '')));
     $password = (string)($_POST['password'] ?? '');
@@ -134,6 +138,7 @@ layout_header($viewer ? 'Join a league' : 'Create your account', false);
     <label class="field">Confirm password
       <input type="password" name="password_confirm" required minlength="8" autocomplete="new-password">
     </label>
+    <p class="muted">We keep your name, email and picks to run the league. <a href="/privacy.php" target="_blank" rel="noopener">Privacy notice</a></p>
     <button type="submit">Create account</button>
   </form>
   <p class="center">Already have an account? <a href="/login.php?invite=<?= h(urlencode($code)) ?>">Sign in to join</a></p>

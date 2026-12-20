@@ -43,8 +43,10 @@ if (is_post()) {
         if ($targetRow && $shared) {
             flash('That account is in other leagues too, so it cannot be deleted from here. Use "Remove from league".', 'error');
         } elseif ($targetRow) {
-            db_run('DELETE FROM users WHERE id = ?', [$userId]);
-            audit('account.delete', 'league', $leagueId, 'user', $userId, ['who' => $targetName]);
+            // Erase first (it scrubs the name from saved results and the audit log), then record that it happened,
+            // without the name: the log must not put it straight back.
+            account_erase($userId);
+            audit('account.delete', 'league', $leagueId, 'user', $userId, ['who' => 'a deleted account']);
             flash($targetName . ' was deleted.');
         }
     } elseif ($action === 'issue_reset') {

@@ -24,8 +24,12 @@ require APP_ROOT . '/src/league.php';
 require APP_ROOT . '/src/mailer.php';
 require APP_ROOT . '/src/themes.php';
 require APP_ROOT . '/src/branding.php';
+require APP_ROOT . '/src/ratelimit.php';
+require APP_ROOT . '/src/privacy.php';
+require APP_ROOT . '/src/retention.php';
+require APP_ROOT . '/src/ops_checks.php';
 
-if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
+if (PHP_SAPI !== 'cli' && !defined('APP_NO_SESSION') && session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',

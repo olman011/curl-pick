@@ -1,0 +1,7 @@
+[Unit]
+Description=Hog Line nightly retention (old pick detail, expired links)
+[Service]
+Type=oneshot
+User=www-data
+WorkingDirectory=/var/www/html/thehogline/curl-pick
+ExecStart=/usr/bin/php /var/www/html/thehogline/curl-pick/bin/retention.php --apply

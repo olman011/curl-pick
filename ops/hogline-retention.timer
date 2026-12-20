@@ -1,0 +1,8 @@
+[Unit]
+Description=Run the Hog Line retention job nightly
+[Timer]
+OnCalendar=*-*-* 04:10:00
+Persistent=true
+RandomizedDelaySec=5min
+[Install]
+WantedBy=timers.target

@@ -53,10 +53,14 @@ if (!$week) {
 </div>
 <?php endif; ?>
 
+<?php if (!empty($season['picks_trimmed_at'])): ?>
+  <div class="card muted">The weekly pick detail for this season has been removed to keep only what is needed. Game results, the final leaderboard and the standings are still here.</div>
+<?php endif; ?>
 <?php
 $games = week_results_summary((int)$week['id']);
 $picks = user_picks_for_week((int)$user['id'], (int)$week['id']);
-$locked = week_is_locked($week);
+$trimmed = !empty($season['picks_trimmed_at']);      // old pick detail was removed by the retention job
+$locked = week_is_locked($week) && !$trimmed;
 $pickCounts = $locked ? week_pick_counts((int)$week['id']) : [];
 if (!$games): ?>
   <div class="card">No games scheduled.</div>

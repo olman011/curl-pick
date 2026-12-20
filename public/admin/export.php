@@ -35,9 +35,9 @@ if ($what === 'results') {
 } else {
     fputcsv($out, ['Week', 'Game date', 'Home team', 'Away team', 'Final score', 'Member', 'Picked']);
     $rows = db_all(
-        "SELECT w.week_number, w.game_date, ht.name AS home, at.name AS away, g.home_score, g.away_score, g.status,
+        "SELECT STRAIGHT_JOIN w.week_number, w.game_date, ht.name AS home, at.name AS away, g.home_score, g.away_score, g.status,
                 u.name AS member, pt.name AS picked
-         FROM picks p JOIN games g ON g.id = p.game_id JOIN weeks w ON w.id = g.week_id
+         FROM weeks w JOIN games g ON g.week_id = w.id JOIN picks p ON p.game_id = g.id
          JOIN teams ht ON ht.id = g.home_team_id JOIN teams at ON at.id = g.away_team_id
          JOIN users u ON u.id = p.user_id JOIN teams pt ON pt.id = p.picked_team_id
          WHERE w.season_id = ? ORDER BY w.week_number, g.id, u.name",

@@ -216,6 +216,7 @@ button:active, .btn:active { background: var(--navy-soft); }
 .week-nav a { flex: 0 0 auto; padding: 8px 12px; background: #fff; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; font-size: 14px; }
 .week-nav a.active { background: var(--navy); color: #fff; border-color: var(--navy); }
 .foot { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16px 28px; }
+.foot a { color: inherit; text-decoration: underline; }
 
 /* League switcher (shown only to people in more than one league) and the single-league label */
 .league-switch, .league-label { max-width: 720px; margin: .6rem auto .7rem; padding: 0 1rem; font-size: .9rem; }

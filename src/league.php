@@ -147,6 +147,9 @@ function season_reopen(int $seasonId): bool
     if (!$season || !season_is_closed($season)) {
         return false;
     }
+    if (!empty($season['picks_trimmed_at'])) {
+        return false;      // the picks are gone, so the saved results could never be rebuilt
+    }
     $pdo = db();
     $pdo->beginTransaction();
     try {
@@ -376,16 +379,16 @@ function weekly_leaderboard(int $weekId): array
         return [];
     }
     return db_all(
-        "SELECT u.id, u.name,
+        "SELECT STRAIGHT_JOIN u.id, u.name,
                 SUM(CASE WHEN g.status = 'final'
                          AND g.home_score <> g.away_score
                          AND p.picked_team_id = IF(g.home_score > g.away_score, g.home_team_id, g.away_team_id)
                     THEN 1 ELSE 0 END) AS correct,
                 COUNT(p.id) AS picks_made
-         FROM users u
-         JOIN picks p ON p.user_id = u.id
-         JOIN games g ON g.id = p.game_id AND g.week_id = ?
-         WHERE u.is_active = 1
+         FROM games g
+         JOIN picks p ON p.game_id = g.id
+         JOIN users u ON u.id = p.user_id
+         WHERE g.week_id = ? AND u.is_active = 1
          GROUP BY u.id, u.name
          ORDER BY correct DESC, u.name",
         [$weekId]
@@ -433,11 +436,11 @@ function perfect_weeks(int $seasonId): array
     }
 
     $rows = db_all(
-        "SELECT p.user_id, g.week_id,
+        "SELECT STRAIGHT_JOIN p.user_id, g.week_id,
                 SUM(p.picked_team_id = IF(g.home_score > g.away_score, g.home_team_id, g.away_team_id)) AS correct
-         FROM picks p
-         JOIN games g ON g.id = p.game_id
-         JOIN weeks w ON w.id = g.week_id
+         FROM weeks w
+         JOIN games g ON g.week_id = w.id
+         JOIN picks p ON p.game_id = g.id
          WHERE w.season_id = ? AND g.status = 'final' AND g.home_score <> g.away_score
          GROUP BY p.user_id, g.week_id",
         [$seasonId]
@@ -491,15 +494,28 @@ function season_leaderboard(?int $seasonId = null): array
 
     // Who is listed: the league's current members, plus anyone who made picks in this season (a person who
     // has since left keeps their place in that season's history).
-    $users = db_all(
-        "SELECT u.id, u.name FROM users u
-         WHERE u.is_active = 1
-           AND (EXISTS (SELECT 1 FROM league_members m WHERE m.user_id = u.id AND m.league_id = ? AND m.status = 'active')
-                OR EXISTS (SELECT 1 FROM picks p JOIN games g ON g.id = p.game_id JOIN weeks w ON w.id = g.week_id
-                           WHERE p.user_id = u.id AND w.season_id = ?))
-         ORDER BY u.name",
-        [(int)$season['league_id'], $seasonId]
-    );
+    // Two plain lookups and one fetch by id, deliberately not one query with UNION inside IN (...): the optimizer
+    // turns that into a per-user dependent subquery (2 s a page view at 480,000 picks, against 15 ms). STRAIGHT_JOIN
+    // keeps the picks lookup walking this season's weeks, then their games, then the picks on those games, which a
+    // restore or bulk load (half-updated statistics) can otherwise flip into a scan of every pick on the platform.
+    // See docs/LOADTEST.md.
+    $ids = array_column(db_all(
+        "SELECT user_id FROM league_members WHERE league_id = ? AND status = 'active'",
+        [(int)$season['league_id']]
+    ), 'user_id');
+    $ids = array_merge($ids, array_column(db_all(
+        "SELECT DISTINCT STRAIGHT_JOIN p.user_id FROM weeks w JOIN games g ON g.week_id = w.id JOIN picks p ON p.game_id = g.id
+         WHERE w.season_id = ?",
+        [$seasonId]
+    ), 'user_id'));
+    $ids = array_values(array_unique(array_map('intval', $ids)));
+    $users = [];
+    if ($ids) {
+        $users = db_all(
+            'SELECT id, name FROM users WHERE is_active = 1 AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY name',
+            $ids
+        );
+    }
     if (!$gradedWeekIds) {
         // No graded weeks yet - everyone starts at zero, nothing to drop.
         return array_map(static fn($u) => ['id' => (int)$u['id'], 'name' => $u['name'], 'correct' => 0, 'weeks_played' => 0], $users);

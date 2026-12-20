@@ -132,6 +132,7 @@ CREATE TABLE seasons (
   is_hidden TINYINT(1) NOT NULL DEFAULT 0,
   closed_at DATETIME NULL DEFAULT NULL,
   closed_by INT UNSIGNED NULL DEFAULT NULL,
+  picks_trimmed_at DATETIME NULL DEFAULT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_seasons_league_name (league_id, name),
   KEY idx_seasons_league_active (league_id, is_active),
@@ -236,6 +237,17 @@ CREATE TABLE club_admin_invites (
   KEY idx_cai_club (club_id),
   CONSTRAINT fk_cai_club FOREIGN KEY (club_id) REFERENCES clubs(id) ON DELETE CASCADE,
   CONSTRAINT fk_cai_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Phase 6: counters behind the sign-in and password-reset throttling (see src/ratelimit.php). The key is a hash,
+-- so no email address or IP address is stored here. Old rows are swept by bin/retention.php.
+CREATE TABLE rate_limits (
+  bucket VARCHAR(40) NOT NULL,
+  key_hash CHAR(64) NOT NULL,
+  window_start DATETIME NOT NULL,
+  hits INT UNSIGNED NOT NULL DEFAULT 1,
+  PRIMARY KEY (bucket, key_hash),
+  KEY idx_rate_window (window_start)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Settings, scoped: 'platform' (id 0), 'club' and 'league'. A lookup walks

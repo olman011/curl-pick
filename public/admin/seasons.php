@@ -73,7 +73,9 @@ if (is_post()) {
     } elseif ($action === 'reopen') {
         $id = (int)(post_int('season_id') ?? 0);
         $sn = $id ? season_find($id) : null;
-        if ($sn && can($admin, 'season.reopen', $scope) && season_reopen($id)) {
+        if ($sn && !empty($sn['picks_trimmed_at'])) {
+            flash('This season cannot be reopened: its weekly pick detail was removed, so the results could not be rebuilt.', 'error');
+        } elseif ($sn && can($admin, 'season.reopen', $scope) && season_reopen($id)) {
             audit('season.reopen', 'league', current_league_id(), 'season', $id, ['season' => $sn['name']]);
             flash('Season reopened. Its results are calculated from the picks again.');
         } else {
@@ -133,7 +135,7 @@ layout_header('Seasons');
     <div class="row" style="margin-top:10px">
       <?php if ($isClosed): ?>
         <span class="muted">Closed <?= h(fmt_datetime($season['closed_at'])) ?>. Results are frozen.</span>
-        <?php if (can($admin, 'season.reopen', $scope)): ?>
+        <?php if (can($admin, 'season.reopen', $scope) && empty($season['picks_trimmed_at'])): ?>
         <form method="post" onsubmit="return confirm('Reopen this season? The saved final results are deleted and recalculated from the picks.')">
           <?= csrf_field() ?><input type="hidden" name="action" value="reopen"><input type="hidden" name="season_id" value="<?= (int)$season['id'] ?>">
           <button class="btn-small btn-secondary" type="submit">Reopen</button>
@@ -147,7 +149,13 @@ layout_header('Seasons');
         </form>
       <?php endif; ?>
       <a class="btn btn-small btn-secondary" href="/admin/export.php?season=<?= (int)$season['id'] ?>&amp;what=results">Download results (CSV)</a>
-      <a class="btn btn-small btn-secondary" href="/admin/export.php?season=<?= (int)$season['id'] ?>&amp;what=picks">Download picks (CSV)</a>
+      <?php $keep = retention_season_state($season); ?>
+      <?php if ($keep === 'trimmed'): ?>
+        <span class="muted">Weekly pick detail was removed <?= h(fmt_datetime($season['picks_trimmed_at'])) ?>; the results are kept.</span>
+      <?php else: ?>
+        <a class="btn btn-small btn-secondary" href="/admin/export.php?season=<?= (int)$season['id'] ?>&amp;what=picks">Download picks (CSV)</a>
+        <?php if ($keep === 'due'): ?><span class="muted">The weekly picks go in the next nightly cleanup. Download them now if you want to keep them.</span><?php endif; ?>
+      <?php endif; ?>
     </div>
     <div class="row" style="margin-top:10px">
       <?php if (!$isActive): ?>

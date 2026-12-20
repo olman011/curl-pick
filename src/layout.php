@@ -94,7 +94,7 @@ function layout_footer(): void
 {
     ?>
 </main>
-<footer class="foot"><?php if (current_league()): ?>Picks lock at <?= h(fmt_clock(league_default_lock_time())) ?> game day &middot; times shown in <?= h(league_timezone_label()) ?> &middot; <?php endif; ?><?= h(platform_name()) ?></footer>
+<footer class="foot"><?php if (current_league()): ?>Picks lock at <?= h(fmt_clock(league_default_lock_time())) ?> game day &middot; times shown in <?= h(league_timezone_label()) ?> &middot; <?php endif; ?><?= h(platform_name()) ?> &middot; <a href="/privacy.php">Privacy</a></footer>
 </body>
 </html>
 <?php

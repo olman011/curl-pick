@@ -46,10 +46,16 @@ echo "== branding unit tests (colour contrast)"
 php "$HERE/branding_test.php" | tail -3 || RC=1
 echo "== phase 5 tests (logos, brand colours, themes)"
 TEST_APP="$WORK/app" TEST_BASE="http://127.0.0.1:$PORT" TEST_MYSQL="$MYSQL_ADMIN" TEST_DB="$DB" python3 -I "$HERE/phase5.py" || RC=1
+echo "== visitor-address unit tests (who is the visitor behind Cloudflare)"
+php "$HERE/ratelimit_test.php" | tail -3 || RC=1
+echo "== phase 6 tests (throttling, privacy, export, deletion, retention, health, onboarding)"
+TEST_APP="$WORK/app" TEST_BASE="http://127.0.0.1:$PORT" TEST_MYSQL="$MYSQL_ADMIN" TEST_DB="$DB" python3 -I "$HERE/phase6.py" || RC=1
+echo "== server health-check script"
+bash "$HERE/ops_test.sh" "http://127.0.0.1:$PORT" "$WORK/app" | tail -4 || RC=1
 echo "== migration test (a Phase 1 database becomes St. Paul / Metro League)"
 TEST_APP="$WORK/app" TEST_MYSQL="$MYSQL_ADMIN" TEST_PASS="$PASS" TEST_DBUSER="$DBUSER" HERE="$HERE" python3 -I "$HERE/migration_test.py" || RC=1
 if [ -n "${LOAD_USERS:-}" ]; then
-  echo "== load test ($LOAD_USERS members)"; mkdir -p "$WORK/app/tests"; cp "$HERE/seed_loadtest.php" "$WORK/app/tests/"; ( cd "$WORK/app" && php tests/seed_loadtest.php "$LOAD_USERS" )
+  echo "== load test ($LOAD_USERS members)"; mkdir -p "$WORK/app/tests"; cp "$HERE/seed_loadtest.php" "$WORK/app/tests/"; ( cd "$WORK/app" && php tests/seed_loadtest.php "$LOAD_USERS" "${LOAD_LEAGUES:-1}" "${LOAD_WEEKS:-0}" )
   python3 -I "$HERE/load.py" --base "http://127.0.0.1:$PORT" --users "$LOAD_USERS" --concurrency "${LOAD_CONCURRENCY:-40}" || RC=1
 fi
 grep -iE "PHP (Warning|Notice|Fatal|Deprecated)" "$WORK/server.log" | sort | uniq -c | head -10 && { echo "FAIL: PHP warnings in server log (above)"; RC=1; } || true

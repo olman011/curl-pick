@@ -14,13 +14,22 @@ if (current_user()) {
 
 if (is_post()) {
     csrf_check();
-    $user = attempt_login((string)($_POST['email'] ?? ''), (string)($_POST['password'] ?? ''));
+    $emailTried = (string)($_POST['email'] ?? '');
+    $wait = throttle_login_wait($emailTried);
+    if ($wait > 0) {
+        // Too many wrong passwords lately. Say so without checking this attempt, so a correct guess does not get through.
+        flash('Too many unsuccessful sign-in attempts. Please wait ' . rate_wait_text($wait) . ' and try again. If you have forgotten your password, use the link below.', 'error');
+        redirect('/login.php');
+    }
+    $user = attempt_login($emailTried, (string)($_POST['password'] ?? ''));
     if ($user) {
+        throttle_login_ok($emailTried);
         $pending = (string)($_SESSION['pending_invite'] ?? '');
         login_user($user);
         unset($_SESSION['pending_invite']);
         redirect(preg_match('/^[a-f0-9]{32}$/', $pending) ? '/signup.php?code=' . urlencode($pending) : '/index.php');
     }
+    throttle_login_failed($emailTried);
     flash('Email or password is incorrect.', 'error');
     redirect('/login.php');
 }
@@ -28,6 +37,7 @@ if (is_post()) {
 layout_header('Sign in', false);
 ?>
 <h1>Sign in</h1>
+<?php if (($_GET['deleted'] ?? '') === '1'): ?><div class="card">Your account has been deleted. Thank you for playing.</div><?php endif; ?>
 <p class="sub">Members only. Ask the league admin for an invite link if you do not have an account.</p>
 <form method="post" class="card">
   <?= csrf_field() ?>

@@ -124,5 +124,7 @@ layout_header('Admin');
   <?php if (administered_clubs($admin)): ?><a href="/admin/leagues.php">Clubs &amp; leagues</a><?php endif; ?>
   <?php if (administered_clubs($admin)): ?><a href="/admin/branding.php">Logo &amp; brand colour</a><?php endif; ?>
   <a href="/admin/theme.php">Themes</a>
+  <?php if (administered_clubs($admin)): ?><a href="/admin/onboarding.php">Onboarding checklist</a><?php endif; ?>
+  <?php if (user_is_platform_admin($admin)): ?><a href="/admin/privacy.php">Privacy &amp; retention</a><a href="/admin/system.php">System check</a><?php endif; ?>
 </div>
 <?php layout_footer();
