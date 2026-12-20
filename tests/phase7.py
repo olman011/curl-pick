@@ -174,6 +174,15 @@ check("the leaderboard lists the made-up members and the guest", s == 200 and "A
 s, html, _ = ga.req("/standings.php")
 check("the team standings page works", s == 200 and "Granite Hogs" in html and not BAD.search(html), s)
 
+s, _, h = Client("198.51.100.13").req("/logout.php")
+check("signing out when not signed in still goes to the sign-in page", s == 302 and (h.get("Location") or "").endswith("/login.php"))
+gx = Client("198.51.100.14"); gx.post("/demo.php", {}, "/demo.php")
+s, _, h = gx.req("/logout.php")
+check("leaving the demo goes back to the home page", s == 302 and (h.get("Location") or "") in ("/", BASE + "/", BASE))
+s, html, _ = gx.req("/")
+check("and the guest is signed out there", s == 200 and "How a week works" in html)
+sql("DELETE FROM users WHERE demo_kind='guest' AND id NOT IN (%s)" % gid_a)
+
 print("two guests do not see each other")
 gb = Client("198.51.100.11")
 gb.post("/demo.php", {}, "/demo.php")
