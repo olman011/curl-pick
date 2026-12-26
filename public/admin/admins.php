@@ -188,9 +188,10 @@ unset($_SESSION['claim_link']);
           <?= csrf_field() ?>
           <input type="hidden" name="action" value="appoint_club">
           <input type="hidden" name="club_id" value="<?= $clubId ?>">
-          <input type="email" name="email" placeholder="Email of an existing account" required>
+          <input type="email" name="email" placeholder="Their email address" required>
           <button class="btn-small" type="submit">Make club admin</button>
         </form>
+        <p class="muted" style="margin:4px 0 0">If they already have an account they become a club admin right away. If not, they get a link (valid 7 days) to create one.</p>
       <?php endif; ?>
     <?php endif; ?>
 

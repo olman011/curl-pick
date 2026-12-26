@@ -119,6 +119,7 @@ layout_header('Admin');
 
 <h2>Across your scope</h2>
 <div class="list-links">
+  <a href="/admin/guide.php">Quick start guide</a>
   <a href="/admin/admins.php">Admins &amp; roles</a>
   <a href="/admin/audit.php">Audit log</a>
   <?php if (administered_clubs($admin)): ?><a href="/admin/leagues.php">Clubs &amp; leagues</a><?php endif; ?>

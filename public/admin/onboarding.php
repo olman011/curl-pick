@@ -70,6 +70,7 @@ layout_header('Onboarding checklist');
   <?php endif; ?>
 </div>
 
+<p class="muted">New to running a club or league? Read the <a href="/admin/guide.php">Quick start guide</a>.</p>
 <?php $group = null; foreach ($report['items'] as $i): ?>
   <?php if ($i['group'] !== $group): if ($group !== null) { echo '</table></div>'; } $group = $i['group']; ?>
     <h2><?= h($group) ?></h2><div class="card"><table>

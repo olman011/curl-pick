@@ -28,7 +28,7 @@ The migration is additive (two columns and one small table); the Phase 6 code ig
    php bin/migrate_phase7.php --apply
    php bin/migrate_phase7.php --status
    ```
-4. **Tests (staging only):** `TEST_MYSQL="sudo mariadb" ./tests/run.sh 2>&1 | grep -E "passed|FAIL"`. Expect 41 / 66 / 91 / 90 / 63 / 15 / 77 / 32 / 145 / 113 / 15 / 90.
+4. **Tests (staging only):** `TEST_MYSQL="sudo mariadb" ./tests/run.sh 2>&1 | grep -E "passed|FAIL"`. Expect 41 / 66 / 91 / 90 / 63 / 15 / 77 / 32 / 145 / 136 / 15 / 90.
 5. **Look at it:**
    - Open the site's front page in a private window: the home page shows, with no demo button yet.
    - Sign in as platform admin, open **Admin > Public site**, enter the inbox address, tick the demo box, Save.
@@ -42,8 +42,10 @@ The migration is additive (two columns and one small table); the Phase 6 code ig
 - The staging site is behind Basic auth, so the public pages can only be tried there by someone who has that password. They are fully public on live.
 - The privacy notice now mentions the contact form and the demo guests (updated 2026-12-20). It is still not legal advice.
 - Everything works without the migration, with the form and demo simply absent (the home page says "Contact details will be added here soon").
-- Tests: `tests/phase7.py` (113 checks) and the Phase 7 part of `tests/migration_test.py` (now 90).
+- Tests: `tests/phase7.py` (136 checks) and the Phase 7 part of `tests/migration_test.py` (now 90).
 
 - The home page, the demo start page and every page a demo guest sees always use the Classic theme, whatever seasonal theme the platform has chosen (the sign-in page and real clubs still follow the platform and club themes).
 
 - The onboarding checklist now has an "Open ..." button on every item that still needs doing, going to the page where it is done (for a league, it first switches your admin view to that league). Buttons only appear for people allowed to use that page.
+
+- **Quick start guide** (Admin > Quick start guide, `/admin/guide.php`): a step-by-step page for club admins and league admins, with a button to the page for each step. Club admins and the platform admin see both sections; league admins see the league section. It is linked from the Admin home and the Onboarding checklist. The guide describes the screens as they are today, so when a screen changes, update the guide too. A test checks that the guide names the expected buttons and headings and that every page it links to opens; it cannot tell you that the real screens still have those buttons.
