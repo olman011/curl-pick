@@ -4,6 +4,7 @@ require __DIR__ . '/../src/bootstrap.php';
 require APP_ROOT . '/src/layout.php';
 
 /* Try the demo: no account, no password. A button makes a throwaway guest account in the Demo Club (see src/demo.php). */
+define('APP_BASIC_THEME', true);            // always the Classic look (see branding_for)
 $viewer = current_user();
 if ($viewer && user_is_demo_guest($viewer)) {
     redirect('/index.php');

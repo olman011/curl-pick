@@ -4,6 +4,7 @@ declare(strict_types=1);
 /** The public home page, shown at "/" to anyone who is not signed in. */
 function landing_page(): void
 {
+    define('APP_BASIC_THEME', true);        // always the Classic look (see branding_for)
     $demo = demo_enabled();
     $canContact = table_present('contact_requests');
     layout_header('Weekly pick\'em for curling leagues', false);

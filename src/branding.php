@@ -161,6 +161,12 @@ function branding_for(?array $league): array
     $offered = themes_offered();
     $platform = scoped_setting_get('theme', 'classic', [['platform', 0]]);
     $out = ['theme' => isset($themes[$platform]) ? $platform : 'classic', 'palette' => null, 'logo' => null, 'logo_chip' => false, 'source' => 'platform', 'color' => null];
+    // The home page, the demo start page and everything a demo guest sees always use the Classic look, whatever
+    // seasonal theme the platform has chosen: it is the product's own face, not a club's.
+    if (defined('APP_BASIC_THEME') || user_is_demo_guest(current_user())) {
+        $out['theme'] = 'classic';
+        return $out;
+    }
     if (!$league) {
         return $out;
     }

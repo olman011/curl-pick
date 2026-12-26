@@ -316,5 +316,22 @@ wk3 = re.search(r"<h2>Week 3</h2>(.*)", html, re.S)
 wk3 = wk3.group(1) if wk3 else ""
 check("the weekly table still shows a badge only for that week's perfect result", "<td>Rhea Realmember" + " <span" in wk3 and re.search(r"<td>Sol Secondmember</td>", wk3) is not None, wk3[:600])
 
+print("the home page and the demo keep the Classic look")
+theme_of = lambda c, path: (re.search(r'<html[^>]*data-theme="([a-z]+)"', c.req(path)[1]) or [None, None])[1]
+sql("REPLACE INTO settings (scope_type,scope_id,name,value) VALUES ('platform',0,'theme','thanksgiving')")
+clubdemo = int(sql("SELECT id FROM clubs WHERE is_demo=1"))
+sql(f"REPLACE INTO settings (scope_type,scope_id,name,value) VALUES ('club',{clubdemo},'theme','dark')")
+sql(f"REPLACE INTO settings (scope_type,scope_id,name,value) VALUES ('club',{rc},'theme','dark')")
+adm3 = login("admin@example.com"); adm3.post("/admin/publicsite.php", {"do": "settings", "contact_inbox": "inbox@example.com", "demo_enabled": "1"}, "/admin/publicsite.php")
+check("the sign-in page still follows the platform theme", theme_of(Client(), "/login.php") == "thanksgiving")
+check("the home page is Classic whatever the platform theme", theme_of(Client(), "/") == "classic")
+check("so is the demo start page", theme_of(Client(), "/demo.php") == "classic")
+gt = Client("198.51.100.30"); gt.post("/demo.php", {}, "/demo.php")
+check("a demo guest's pages are Classic even if the Demo Club had a theme of its own", theme_of(gt, "/index.php") == "classic" and theme_of(gt, "/leaderboard.php") == "classic" and theme_of(gt, "/results.php") == "classic")
+check("a real club's members still get their club's theme", theme_of(member, "/index.php") == "dark")
+check("and the pages are still branded for a real member after a demo guest was served", theme_of(Client(), "/login.php") == "thanksgiving")
+sql("DELETE FROM settings WHERE scope_type='platform' AND name='theme'")
+sql(f"DELETE FROM settings WHERE scope_type='club' AND name='theme' AND scope_id IN ({clubdemo},{rc})")
+
 print(f"\n{PASS} passed, {FAIL} failed")
 sys.exit(1 if FAIL else 0)
