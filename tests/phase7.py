@@ -333,5 +333,46 @@ check("and the pages are still branded for a real member after a demo guest was 
 sql("DELETE FROM settings WHERE scope_type='platform' AND name='theme'")
 sql(f"DELETE FROM settings WHERE scope_type='club' AND name='theme' AND scope_id IN ({clubdemo},{rc})")
 
+print("the onboarding checklist links to where each task is done")
+sql(f"INSERT INTO leagues (club_id,name,slug,timezone) VALUES ({rc},'Empty League','empty-league','America/Chicago')")
+el = int(sql(f"SELECT id FROM leagues WHERE slug='empty-league' AND club_id={rc}"))
+ca = mk("club.admin@example.com", "Cleo Clubadmin"); sql(f"INSERT INTO admin_roles (user_id,role,scope_id) VALUES ({ca},'club',{rc})")
+form = lambda lid, back: re.search(r'name="league_id" value="%d"><input type="hidden" name="back" value="%s"' % (lid, re.escape(back)), html) is not None
+sql("DELETE FROM settings WHERE scope_type='platform' AND name='privacy_contact'")        # earlier suites set one
+adm4 = login("admin@example.com")
+s, html, _ = adm4.req(f"/admin/onboarding.php?club={rc}")
+check("the checklist page loads cleanly", s == 200 and not BAD.search(html), s)
+check("a league with no season gets a button that opens Seasons for that league", form(el, "/admin/seasons.php"))
+check("a league with no members gets one for Invites & QR codes", form(el, "/admin/invites.php"))
+check("a league with no league admin gets one for Admins & roles", form(el, "/admin/admins.php"))
+check("a finished item has no button (the real league's season and members are done)", not form(rl, "/admin/teams.php") and not form(rl, "/admin/schedule.php") and not form(rl, "/admin/invites.php") and not form(rl, "/admin/seasons.php"))
+check("the club's logo and colour task links to that club's branding page", f'href="/admin/branding.php?club={rc}"' in html)
+check("the platform admin also gets the privacy settings link", 'href="/admin/privacy.php"' in html)
+sql("REPLACE INTO settings (scope_type,scope_id,name,value) VALUES ('platform',0,'privacy_contact','privacy@example.com')")
+s, html, _ = adm4.req(f"/admin/onboarding.php?club={rc}")
+check("once the privacy contact is set that button goes away", 'href="/admin/privacy.php"' not in html)
+sql("DELETE FROM settings WHERE scope_type='platform' AND name='privacy_contact'")
+cadm = login("club.admin@example.com")
+s, html, _ = cadm.req(f"/admin/onboarding.php?club={rc}")
+check("a club admin sees the league and club buttons", s == 200 and form(el, "/admin/seasons.php") and f'href="/admin/branding.php?club={rc}"' in html, s)
+check("but not the platform-only one (the privacy contact is still unset)", "Open Privacy" not in html and 'href="/admin/privacy.php"' not in html and "Privacy contact address set" in html)
+s, _, h = adm4.post("/switch.php", {"admin": "1", "league_id": el, "back": "/admin/seasons.php"}, f"/admin/onboarding.php?club={rc}")
+check("pressing a button switches to that league and opens the page", s == 302 and (h.get("Location") or "").endswith("/admin/seasons.php"))
+s, html, _ = adm4.req("/admin/seasons.php")
+check("and the page is working on that league", s == 200 and "Empty League" in html)
+s, _, h = cadm.post("/switch.php", {"admin": "1", "league_id": dl, "back": "/admin/seasons.php"}, f"/admin/onboarding.php?club={rc}")
+check("a club admin cannot use the buttons to reach a league in another club", (h.get("Location") or "").endswith("/admin/index.php"))
+s, _, h = cadm.post("/switch.php", {"admin": "1", "league_id": el, "back": "https://evil.example/x"}, f"/admin/onboarding.php?club={rc}")
+check("and the page it returns to cannot be an outside address", s == 302 and "evil.example" not in (h.get("Location") or ""))
+
+print("link-buttons look like buttons")
+import glob
+bad_links = []
+for f in glob.glob(os.path.join(APP, "public", "**", "*.php"), recursive=True) + glob.glob(os.path.join(APP, "src", "*.php")):
+    for m in re.finditer(r'<a [^>]*class="([^"]*\bbtn-small\b[^"]*)"', open(f, encoding="utf8").read()):
+        if not re.search(r"(^|\s)btn(\s|$)", m.group(1)):
+            bad_links.append(os.path.relpath(f, APP) + ": " + m.group(1))
+check("every link styled as a small button also has the base button class (so its corners match real buttons)", not bad_links, bad_links)
+
 print(f"\n{PASS} passed, {FAIL} failed")
 sys.exit(1 if FAIL else 0)

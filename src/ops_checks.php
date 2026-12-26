@@ -110,9 +110,13 @@ function club_onboarding(int $clubId): array
         return ['items' => [], 'ready' => false, 'blockers' => 0, 'todo' => 0];
     }
     $items = [];
-    $add = static function (string $group, string $label, string $status, bool $required, string $hint = '') use (&$items): void {
-        $items[] = ['group' => $group, 'label' => $label, 'status' => $status, 'required' => $required, 'hint' => $hint];
+    // $link says where the task is done: ['url' => page, 'label' => button text, 'level' => 'platform'|'club'|'league',
+    // 'club' => id, 'league' => id]. The checklist page shows it only to someone allowed to use that page.
+    $add = static function (string $group, string $label, string $status, bool $required, string $hint = '', ?array $link = null) use (&$items): void {
+        $items[] = ['group' => $group, 'label' => $label, 'status' => $status, 'required' => $required, 'hint' => $hint, 'link' => $link];
     };
+    $toClub = static fn(string $url, string $label): array => ['url' => $url, 'label' => $label, 'level' => 'club', 'club' => $clubId];
+    $toPlatform = static fn(string $url, string $label): array => ['url' => $url, 'label' => $label, 'level' => 'platform'];
 
     // --- the club itself
     $add('Club', 'Club created', 'done', true, $club['name']);
@@ -123,30 +127,32 @@ function club_onboarding(int $clubId): array
     } else {
         $add('Club', 'A club admin is in place', 'todo', true, $pending > 0
             ? 'An invitation has been sent and is waiting to be claimed.'
-            : 'No club admin yet. Invite one from Clubs & leagues.');
+            : 'No club admin yet. Appoint one under Admins & roles.', $toPlatform('/admin/admins.php', 'Admins & roles'));
     }
     $add('Club', 'Time zone and clock chosen', 'info', false,
         $club['default_timezone'] . ', ' . ($club['time_format'] === '24' ? '24-hour' : '12-hour') . ' clock. Each league can use its own zone.');
     if ($club['status'] !== 'active') {
-        $add('Club', 'Club is enabled', 'todo', true, 'The club is disabled, so nobody can sign in to its leagues.');
+        $add('Club', 'Club is enabled', 'todo', true, 'The club is disabled, so nobody can sign in to its leagues.', $toPlatform('/admin/leagues.php', 'Clubs & leagues'));
     }
 
     // --- leagues
     $leagues = db_all("SELECT * FROM leagues WHERE club_id = ? AND status = 'active' ORDER BY name", [$clubId]);
     $active = count($leagues);
     $add('Leagues', 'At least one active league', $active > 0 ? 'done' : 'todo', true,
-        $active . ' of ' . (int)$club['league_cap'] . ' allowed' . ($active === 0 ? '. A club admin creates one under Clubs & leagues.' : ''));
+        $active . ' of ' . (int)$club['league_cap'] . ' allowed' . ($active === 0 ? '. A club admin creates one under Clubs & leagues.' : ''),
+        $toClub('/admin/leagues.php', 'Clubs & leagues'));
     $canadian = timezone_is_canadian((string)$club['default_timezone']);
     foreach ($leagues as $l) {
         $canadian = $canadian || timezone_is_canadian((string)$l['timezone']);
         $lid = (int)$l['id'];
         $name = $l['name'];
         $leagueAdmins = (int)db_value("SELECT COUNT(*) FROM admin_roles WHERE role = 'league' AND scope_id = ?", [$lid]);
+        $toLeague = static fn(string $url, string $label): array => ['url' => $url, 'label' => $label, 'level' => 'league', 'league' => $lid, 'name' => $name];
         $add('Leagues', "$name: a league admin for day-to-day running", $leagueAdmins > 0 ? 'done' : 'todo', false,
-            $leagueAdmins > 0 ? '' : 'Optional: the club admin can run it, but a separate league admin is usual.');
+            $leagueAdmins > 0 ? '' : 'Optional: the club admin can run it, but a separate league admin is usual.', $toLeague('/admin/admins.php', 'Admins & roles'));
         $season = db_one('SELECT id, name FROM seasons WHERE league_id = ? AND is_active = 1 LIMIT 1', [$lid]);
         if (!$season) {
-            $add('Leagues', "$name: season set up", 'todo', true, 'No active season. Create one under Seasons.');
+            $add('Leagues', "$name: season set up", 'todo', true, 'No active season. Create one under Seasons.', $toLeague('/admin/seasons.php', 'Seasons'));
         } else {
             $teams = (int)db_value('SELECT COUNT(*) FROM teams WHERE season_id = ? AND is_active = 1', [$season['id']]);
             $weeks = (int)db_value('SELECT COUNT(*) FROM weeks WHERE season_id = ?', [$season['id']]);
@@ -154,21 +160,25 @@ function club_onboarding(int $clubId): array
             $ok = $teams >= 2 && $weeks >= 1 && $games >= 1;
             $add('Leagues', "$name: season set up", $ok ? 'done' : 'todo', true,
                 $season['name'] . ': ' . $teams . ' teams, ' . $weeks . ' weeks, ' . $games . ' games'
-                . ($ok ? '' : '. Add teams, then import or build the schedule.'));
+                . ($ok ? '' : '. Add teams, then import or build the schedule.'),
+                $ok ? null : ($teams < 2 ? $toLeague('/admin/teams.php', 'Teams') : $toLeague('/admin/schedule.php', 'Weeks & schedule')));
         }
         $members = (int)db_value("SELECT COUNT(*) FROM league_members WHERE league_id = ? AND status = 'active'", [$lid]);
         $add('Leagues', "$name: members have joined", $members > 0 ? 'done' : 'todo', true,
-            $members . ' member' . ($members === 1 ? '' : 's') . ($members === 0 ? '. Create an invite link or QR code.' : ''));
+            $members . ' member' . ($members === 1 ? '' : 's') . ($members === 0 ? '. Create an invite link or QR code.' : ''),
+            $members === 0 ? $toLeague('/admin/invites.php', 'Invites & QR codes') : null);
     }
 
     // --- how it looks
     $settings = club_settings($clubId);
     $branded = !empty($settings['logo']) || !empty($settings['brand_color']) || !empty($settings['theme']);
-    $add('Look', 'Logo, colour or theme chosen', $branded ? 'done' : 'todo', false, $branded ? '' : 'Optional: otherwise the club uses the default look.');
+    $add('Look', 'Logo, colour or theme chosen', $branded ? 'done' : 'todo', false, $branded ? '' : 'Optional: otherwise the club uses the default look.',
+        $branded ? null : $toClub('/admin/branding.php?club=' . $clubId, 'Logo & brand colour'));
 
     // --- the platform, as it applies to a new club
     $add('Platform', 'Privacy contact address set', privacy_contact() !== '' ? 'done' : 'todo', true,
-        privacy_contact() !== '' ? '' : 'Platform admin: Admin > Privacy & retention.');
+        privacy_contact() !== '' ? '' : 'Platform admin: Admin > Privacy & retention.',
+        privacy_contact() !== '' ? null : $toPlatform('/admin/privacy.php', 'Privacy & retention'));
     $add('Platform', 'Password-reset email works', mail_is_configured() ? 'done' : 'todo', true,
         mail_is_configured() ? '' : 'Mail is not configured, so members would depend on an admin to send reset links.');
     $lastRun = platform_setting('retention_last_run');
@@ -177,7 +187,8 @@ function club_onboarding(int $clubId): array
     if ($canadian) {
         $add('Platform', 'Privacy notice legally reviewed (Canadian club)', privacy_reviewed_on() !== '' ? 'done' : 'blocker', true,
             privacy_reviewed_on() !== '' ? 'Reviewed ' . privacy_reviewed_on() . '.'
-                : 'DO NOT GO LIVE: this club uses a Canadian time zone. Have the privacy notice reviewed first, then record the date under Admin > Privacy & retention.');
+                : 'DO NOT GO LIVE: this club uses a Canadian time zone. Have the privacy notice reviewed first, then record the date under Admin > Privacy & retention.',
+                privacy_reviewed_on() !== '' ? null : $toPlatform('/admin/privacy.php', 'Privacy & retention'));
     }
 
     $blockers = $todo = 0;

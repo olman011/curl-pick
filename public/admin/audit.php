@@ -71,8 +71,8 @@ layout_header('Audit log');
 <?php endforeach; ?>
 <?php if (!$rows): ?><div class="card muted">Nothing recorded yet.</div><?php endif; ?>
 <div class="row">
-  <?php if ($page > 1): ?><a class="btn-small btn-secondary" href="?page=<?= $page - 1 ?>&amp;action=<?= h(urlencode($action)) ?>">Newer</a><?php endif; ?>
-  <?php if ($page * $perPage < $total): ?><a class="btn-small btn-secondary" href="?page=<?= $page + 1 ?>&amp;action=<?= h(urlencode($action)) ?>">Older</a><?php endif; ?>
+  <?php if ($page > 1): ?><a class="btn btn-small btn-secondary" href="?page=<?= $page - 1 ?>&amp;action=<?= h(urlencode($action)) ?>">Newer</a><?php endif; ?>
+  <?php if ($page * $perPage < $total): ?><a class="btn btn-small btn-secondary" href="?page=<?= $page + 1 ?>&amp;action=<?= h(urlencode($action)) ?>">Older</a><?php endif; ?>
 </div>
 <p class="center"><a href="/admin/index.php">Back to admin</a></p>
 <?php layout_footer();

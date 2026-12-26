@@ -103,7 +103,7 @@ layout_header('Admin');
     <div class="card">
       <strong><?= $pendingResets ?> password reset request<?= $pendingResets === 1 ? '' : 's' ?></strong>
       <div class="muted"><?= h(implode(', ', array_column($pendingResetUsers, 'name'))) ?></div>
-      <a class="btn-small" style="margin-top:10px;display:inline-block" href="/admin/users.php">Review &amp; issue link<?= $pendingResets === 1 ? '' : 's' ?></a>
+      <a class="btn btn-small" style="margin-top:10px;display:inline-block" href="/admin/users.php">Review &amp; issue link<?= $pendingResets === 1 ? '' : 's' ?></a>
     </div>
   <?php endif; ?>
   <div class="list-links">

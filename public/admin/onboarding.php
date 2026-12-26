@@ -23,6 +23,33 @@ if (!$club) {
 $report = club_onboarding((int)$club['id']);
 $mark = ['done' => '&#10003;', 'todo' => '&#9675;', 'blocker' => '&#9888;', 'info' => '&middot;'];
 
+/** The "go do it" control for a checklist item, or '' if this person may not use that page. */
+$goTo = static function (?array $link) use ($admin, $club): string {
+    if (!$link) {
+        return '';
+    }
+    $label = 'Open ' . $link['label'];
+    switch ($link['level']) {
+        case 'platform':
+            return can($admin, 'platform.settings', scope_platform())
+                ? '<a class="btn btn-small btn-secondary" href="' . h($link['url']) . '">' . h($label) . '</a>' : '';
+        case 'club':
+            return can($admin, 'club.settings', scope_club((int)$club['id']))
+                ? '<a class="btn btn-small btn-secondary" href="' . h($link['url']) . '">' . h($label) . '</a>' : '';
+        case 'league':
+            $lid = (int)$link['league'];
+            if (!can($admin, 'league.manage', scope_league($lid))) {
+                return '';
+            }
+            // The admin pages work on one league at a time; this switches to that league first, then opens the page.
+            return '<form method="post" action="/switch.php" style="margin:0">' . csrf_field()
+                . '<input type="hidden" name="admin" value="1"><input type="hidden" name="league_id" value="' . $lid . '">'
+                . '<input type="hidden" name="back" value="' . h($link['url']) . '">'
+                . '<button class="btn-small btn-secondary" type="submit">' . h($label) . '</button></form>';
+    }
+    return '';
+};
+
 layout_header('Onboarding checklist');
 ?>
 <h1>Onboarding checklist</h1>
@@ -50,7 +77,8 @@ layout_header('Onboarding checklist');
   <tr>
     <td style="width:2em;text-align:center"><?= $mark[$i['status']] ?></td>
     <td><strong><?= h($i['label']) ?></strong><?= $i['status'] === 'todo' && !$i['required'] ? ' <span class="muted">(optional)</span>' : '' ?>
-      <?php if ($i['hint'] !== ''): ?><br><span class="muted"><?= h($i['hint']) ?></span><?php endif; ?></td>
+      <?php if ($i['hint'] !== ''): ?><br><span class="muted"><?= h($i['hint']) ?></span><?php endif; ?>
+      <?php $go = $i['status'] === 'done' ? '' : $goTo($i['link'] ?? null); if ($go !== ''): ?><div style="margin-top:6px"><?= $go ?></div><?php endif; ?></td>
   </tr>
 <?php endforeach; if ($group !== null) { echo '</table></div>'; } ?>
 <p class="muted">This list reads the live data each time you open it; nothing needs ticking. Backups and monitoring are checked on the server (<code>docs/ONBOARDING.md</code>).</p>
